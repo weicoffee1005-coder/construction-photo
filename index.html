@@ -1,0 +1,2682 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#f5c518" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="施工資訊板" />
+<link rel="manifest" href="assets/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="assets/icon-192.png" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f5c518'/%3E%3Crect x='10' y='18' width='44' height='30' rx='4' fill='%2317181a'/%3E%3Ccircle cx='32' cy='33' r='8' fill='%23f5c518'/%3E%3Crect x='24' y='12' width='16' height='7' rx='2' fill='%2317181a'/%3E%3C/svg%3E" />
+<title>施工照片資訊板</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#e8e9eb; --surface:#ffffff; --surface-alt:#f2f3f4; --text:#17181a;
+  --dim:#5d636b; --border:#c9ccd1; --accent:#f5c518; --on-accent:#17181a;
+  --danger:#c2410c; --ok:#15803d; --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#17181a; --surface:#232529; --surface-alt:#2b2e33; --text:#f2f2ee;
+    --dim:#9ba1a8; --border:#3a3e45; --danger:#fb923c; --ok:#4ade80; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.75rem}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text)}
+.wrap{max-width:760px;margin:0 auto;padding:0 12px 40px}
+.topbar{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 0 0}
+.statusrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--border);font-size:14px;font-weight:700;min-height:36px}
+.pill .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
+.pill.offline .dot{background:var(--danger)}
+.pill.offline{border-color:var(--danger)}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);border-radius:12px;padding:10px 16px;font-weight:700;
+  font-size:16px;text-decoration:none}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:#d9ad00}
+.btn.dark{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.small{padding:6px 12px;font-size:14px;border-radius:10px;min-height:40px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.block{width:100%}
+.tabs{display:flex;gap:6px;margin:10px 0 14px}
+.tabs button{flex:1;border:1px solid var(--border);background:var(--surface);color:var(--dim);
+  border-radius:12px;padding:10px 2px;font-weight:800;font-size:15px;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 6px;font-size:19px}
+.card h3{margin:0 0 8px;font-size:16px}
+.dim{color:var(--dim)} .small{font-size:14px} .bold{font-weight:800}
+.notice{background:var(--surface);border:1px solid var(--accent);border-left:6px solid var(--accent);
+  border-radius:12px;padding:12px 14px;margin-bottom:14px;font-weight:600;display:none}
+.notice.show{display:block}
+.progressbox{display:none;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.progressbox.show{display:block}
+.progressbox .row{display:flex;align-items:center;gap:10px}
+.bar{height:12px;background:var(--surface-alt);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.pickgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  border:2px dashed var(--border);border-radius:var(--radius);padding:22px 10px;background:var(--surface-alt);
+  font-weight:800;font-size:17px;cursor:pointer;text-align:center;min-height:104px}
+.pick svg{width:34px;height:34px}
+.pick span{font-size:13px;color:var(--dim);font-weight:600}
+.queuegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+@media(min-width:640px){.queuegrid{grid-template-columns:repeat(6,1fr)}}
+.thumb{position:relative;border-radius:10px;overflow:hidden;border:3px solid transparent;padding:0;background:var(--surface-alt);aspect-ratio:1}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.sel{border-color:var(--accent)}
+.thumb .num{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.65);color:#fff;
+  font-size:12px;font-weight:800;border-radius:6px;padding:1px 6px}
+.thumb .tag{position:absolute;left:4px;bottom:4px;background:var(--accent);color:#17181a;
+  font-size:11px;font-weight:800;border-radius:6px;padding:1px 5px}
+.thumb .err{position:absolute;inset:auto 0 0 0;background:rgba(194,65,12,.92);color:#fff;font-size:11px;font-weight:700;padding:2px}
+label.fl{display:block;font-size:14px;font-weight:800;color:var(--dim);margin:0 0 5px}
+.field{margin-bottom:12px}
+.field input[type="text"],.field input[type="date"],.field select,.field textarea{
+  width:100%;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+  padding:10px 12px;font-size:16px}
+.field textarea{resize:vertical;min-height:48px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.two{grid-template-columns:1fr}}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;border:1px solid var(--border);background:var(--surface-alt);color:var(--dim);
+  border-radius:10px;padding:8px 6px;font-weight:800;font-size:15px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:#d9ad00}
+.posgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:220px}
+.posgrid button{border:1px solid var(--border);background:var(--surface-alt);color:var(--dim);
+  border-radius:10px;padding:8px;font-weight:800}
+.posgrid button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:#d9ad00}
+input[type="range"]{width:100%;accent-color:#d9ad00;height:36px}
+canvas.preview{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--border);background:#888}
+.actionrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.actionrow{grid-template-columns:1fr}}
+.batchhead{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:none;color:var(--text);padding:0}
+.batchhead img{width:72px;height:72px;object-fit:cover;border-radius:10px;flex:none;background:var(--surface-alt)}
+.photogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:640px){.photogrid{grid-template-columns:repeat(4,1fr)}}
+.photocell{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-alt)}
+.photocell .imgbtn{display:block;width:100%;padding:0;border:none;background:none}
+.photocell img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.photocell .meta{padding:6px 8px;font-size:12px;color:var(--dim);line-height:1.45}
+.photocell label.chk{display:flex;align-items:center;gap:6px;padding:8px;font-weight:800;font-size:14px;cursor:pointer;min-height:40px}
+input[type="checkbox"]{width:22px;height:22px;accent-color:#d9ad00;flex:none}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.toolbar .spacer{flex:1}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:none;overflow-y:auto;
+  padding:14px 10px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.modal.show{display:block}
+.modal .sheet{max-width:680px;margin:0 auto;background:var(--surface);border-radius:16px;padding:18px}
+.modal .head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.modal .head h2{margin:0;font-size:19px;flex:1}
+ol.steps{margin:8px 0;padding-left:22px;line-height:1.9}
+ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)}
+.kv:last-child{border-bottom:none}
+.kv span{white-space:nowrap}
+.kv b{text-align:right;min-width:0}
+.hidden{display:none!important}
+.empty{text-align:center;padding:26px 12px;color:var(--dim)}
+.empty .big{font-size:17px;font-weight:800;color:var(--text);margin-bottom:6px}
+.dlrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.dlrow:last-child{border-bottom:none}
+.dlname{flex:1;min-width:0;word-break:break-all;font-weight:700;font-size:15px}
+.dlname small{color:var(--dim);font-weight:600}
+.dlstatus{background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;
+  padding:12px 14px;margin:12px 0;font-weight:700;line-height:1.7}
+.dlactions{display:grid;gap:10px;margin:12px 0}
+.photocell{position:relative}
+.orderbadge{position:absolute;left:6px;top:6px;z-index:2;background:var(--accent);color:#17181a;
+  font-size:13px;font-weight:900;border-radius:999px;min-width:26px;height:26px;
+  display:flex;align-items:center;justify-content:center;padding:0 7px;border:2px solid #17181a}
+.movebtns{display:flex;gap:6px;padding:0 8px 8px}
+.movebtns button{flex:1;min-height:40px}
+.a4preview{background:#fff;color:#111;border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;max-width:520px;margin:0 auto}
+.a4preview .a4head{border:1px solid #111;text-align:center;font-weight:800;
+  padding:4px 6px;font-size:14px;word-break:break-all}
+.a4preview .a4head+.a4head{border-top:none;font-weight:600}
+.a4grid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:0}
+.a4cell{border:1px solid #111;border-top:none;min-width:0}
+.a4cell:nth-child(odd){border-right:none}
+.a4cell .a4img{aspect-ratio:308/176;display:flex;align-items:center;justify-content:center;
+  background:#f4f4f4;overflow:hidden}
+.a4cell .a4img img{width:100%;height:100%;object-fit:contain;display:block}
+.a4cell .a4cap{border-top:1px solid #111;text-align:center;font-size:12px;
+  padding:3px 4px;min-height:24px;word-break:break-all;line-height:1.35}
+.a4cell .a4num{color:#888;font-size:12px}
+@media(prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="statusrow">
+      <span class="pill" id="netPill"><span class="dot"></span><span id="netText">連線中</span></span>
+      <span class="pill" id="modePill">本機處理</span>
+      <span class="spacer"></span>
+      <button class="btn small primary" id="installBtnTop" type="button">安裝到手機</button>
+    </div>
+    <nav class="tabs" aria-label="功能分頁">
+      <button type="button" data-tab="make" aria-selected="true">製作</button>
+      <button type="button" data-tab="album" aria-selected="false" id="albumTabBtn">相簿</button>
+      <button type="button" data-tab="sheet" aria-selected="false">黏貼表</button>
+      <button type="button" data-tab="install" aria-selected="false">安裝／離線</button>
+    </nav>
+  </div>
+
+  <div class="notice" id="notice" role="status"></div>
+  <div class="progressbox" id="progressBox">
+    <div class="row"><b id="progressLabel" style="flex:1">處理中</b>
+      <button class="btn small" id="progressCancel" type="button">取消</button></div>
+    <div class="bar"><i id="progressBar"></i></div>
+  </div>
+
+  <!-- 製作 -->
+  <section id="tab-make" aria-label="製作資訊照片">
+    <div class="card">
+      <h2>拍一張施工照，或選現有照片</h2>
+      <p class="dim small" style="margin:0 0 12px">一次選數十張也沒問題，會逐張讀取不卡住。照片只在這支手機處理，不會上傳。</p>
+      <div class="pickgrid">
+        <label class="pick" for="cameraInput">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          拍照<span>直接用相機拍</span>
+        </label>
+        <label class="pick" for="albumInput">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M3 17l5-4 4 3 3-2 6 4"/></svg>
+          選照片<span>可一次選多張</span>
+        </label>
+      </div>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+      <input id="albumInput" type="file" accept="image/*" multiple class="hidden" />
+      <div id="queueArea" class="hidden">
+        <div class="toolbar">
+          <b id="queueCount"></b><span class="dim small">點縮圖預覽／只改這張</span>
+          <span class="spacer"></span>
+          <button class="btn small" id="clearQueueBtn" type="button">清空</button>
+        </div>
+        <div class="queuegrid" id="queueGrid"></div>
+        <div class="toolbar">
+          <button class="btn small" id="removeSelBtn" type="button">移除選取的這張</button>
+          <button class="btn small" id="singleEditBtn" type="button">只改這張的資訊</button>
+        </div>
+      </div>
+      <div id="queueEmpty" class="toolbar" style="justify-content:center;margin-top:14px">
+        <button class="btn small" id="demoBtn" type="button">先用範例照片試燒一張</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>預覽</h2>
+      <p class="dim small" id="previewHint" style="margin:0 0 10px">範例預覽：選照片後會換成你的照片。</p>
+      <canvas class="preview" id="previewCanvas" width="1200" height="900" aria-label="資訊板預覽"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>資訊板內容</h2>
+      <p class="dim small" style="margin:0 0 12px">改日期或地址會套用到同批次全部照片；單張不同就點縮圖「只改這張」。</p>
+      <div class="field"><label class="fl" for="f-project">工程名稱</label>
+        <input type="text" id="f-project" placeholder="例：新莊宿舍新建工程" autocomplete="off" /></div>
+      <div class="two">
+        <div class="field"><label class="fl" for="f-date">施工日期</label>
+          <input type="date" id="f-date" /></div>
+        <div class="field"><span class="fl">日期格式</span>
+          <div class="seg" id="dateFormatSeg">
+            <button type="button" data-v="roc" aria-pressed="true">民國</button>
+            <button type="button" data-v="western" aria-pressed="false">西元</button>
+          </div></div>
+      </div>
+      <div class="field"><label class="fl" for="f-address">地址</label>
+        <input type="text" id="f-address" placeholder="選照片後自動讀取定位填入，也可手動輸入" autocomplete="off" />
+        <div class="toolbar" style="margin:8px 0 0">
+          <button class="btn small" id="locateBtn" type="button">用目前定位</button>
+          <span class="dim small" id="addressHint"></span>
+        </div></div>
+      <div class="two">
+        <div class="field"><label class="fl" for="f-location">施工位置</label>
+          <input type="text" id="f-location" placeholder="例：2F 201房" autocomplete="off" /></div>
+        <div class="field"><label class="fl" for="f-item">施工項目</label>
+          <input type="text" id="f-item" placeholder="例：隔間牆施作" autocomplete="off" /></div>
+      </div>
+      <div class="field"><label class="fl" for="f-note">備註</label>
+        <textarea id="f-note" placeholder="選填，留空就不會出現在資訊板上"></textarea></div>
+      <div class="two">
+        <div class="field"><span class="fl">資訊板位置</span>
+          <div class="posgrid" id="posGrid">
+            <button type="button" data-v="top-left" aria-pressed="false">左上</button>
+            <button type="button" data-v="top-right" aria-pressed="false">右上</button>
+            <button type="button" data-v="bottom-left" aria-pressed="false">左下</button>
+            <button type="button" data-v="bottom-right" aria-pressed="true">右下</button>
+          </div></div>
+        <div>
+          <div class="field"><span class="fl">板式</span>
+            <div class="seg" id="styleSeg">
+              <button type="button" data-v="white" aria-pressed="true">白板黑字</button>
+              <button type="button" data-v="black" aria-pressed="false">黑板白字</button>
+              <button type="button" data-v="translucent" aria-pressed="false">半透明</button>
+            </div></div>
+          <div class="field"><label class="fl" for="f-scale">資訊板大小 <span id="scaleVal">100%</span></label>
+            <input type="range" id="f-scale" min="50" max="160" step="5" value="100" /></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>燒錄輸出</h2>
+      <p class="dim small" style="margin:0 0 12px">按「燒錄並逐張下載」後會跳出儲存視窗，讓你選存到手機或指定資料夾，成品存在哪裡一清二楚；照片也會同時存入本機相簿。</p>
+      <div class="actionrow">
+        <button class="btn primary" id="burnDownloadBtn" type="button">燒錄並逐張下載</button>
+        <button class="btn dark" id="burnSaveBtn" type="button">燒錄存入相簿</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 相簿 -->
+  <section id="tab-album" class="hidden" aria-label="相簿">
+    <div class="card">
+      <h2>本機相簿</h2>
+      <p class="dim small" style="margin:0 0 10px">照片存在這支手機的瀏覽器裡，離線也開得到。下載確認無誤後，可整批刪除省空間。</p>
+      <p class="small bold" id="albumUsage" style="margin:0 0 10px"></p>
+      <div class="field" style="margin:0"><label class="fl" for="albumFilter">依工程篩選</label>
+        <select id="albumFilter"><option value="">全部工程</option></select></div>
+      <div class="toolbar">
+        <button class="btn small" id="regeocodeBtn" type="button">連網補查地址</button>
+        <span class="dim small">把「GPS 座標」換成地址並重新燒錄</span>
+      </div>
+    </div>
+    <div id="albumList"></div>
+  </section>
+
+  <!-- 黏貼表 -->
+  <section id="tab-sheet" class="hidden" aria-label="黏貼表">
+    <div class="card">
+      <h2>A4 照片黏貼表（Excel）</h2>
+      <p class="dim small" style="margin:0 0 12px">照範本格式：A4 直式、一頁 10 格（2 欄 × 5 列），每格照片下方一條說明欄，不加詳細資料表。輸出 Excel（.xlsx），圖片、說明、表頭都能再修改；離線也能產生。</p>
+      <div class="field"><label class="fl" for="sheetTitle">表頭標題（範本第一列）</label>
+        <input type="text" id="sheetTitle" value="工程照片黏貼表" autocomplete="off" /></div>
+      <div class="two">
+        <div class="field"><label class="fl" for="sheetFilter">依工程篩選</label>
+          <select id="sheetFilter"><option value="">全部工程</option></select></div>
+        <div class="field"><span class="fl">說明欄</span>
+          <div class="seg" id="sheetCaptionSeg">
+            <button type="button" data-v="auto" aria-pressed="true">自動填位置／項目</button>
+            <button type="button" data-v="blank" aria-pressed="false">留空自己填</button>
+          </div></div>
+      </div>
+      <div class="toolbar">
+        <button class="btn small" id="sheetSelectAll" type="button">全選</button>
+        <button class="btn small" id="sheetSelectNone" type="button">全不選</button>
+        <button class="btn small" id="sheetSortDate" type="button">依日期排序</button>
+        <span class="spacer"></span><b id="sheetCount"></b>
+      </div>
+      <p class="dim small" style="margin:0 0 12px">勾選照片後，左上角黃色號碼就是進黏貼表的順序（左到右、上到下，每頁 10 張）；用每張下面的「← 前移／後移 →」調整順序。</p>
+      <button class="btn primary block" id="sheetExcelBtn" type="button">產生黏貼表 Excel 並下載</button>
+    </div>
+    <div class="card" id="sheetPreviewCard">
+      <h3>第一頁預覽</h3>
+      <div id="sheetPreview"></div>
+      <p class="dim small" id="sheetPreviewNote" style="margin:10px 0 0"></p>
+    </div>
+    <div id="sheetGrid"></div>
+  </section>
+
+  <!-- 安裝／離線 -->
+  <section id="tab-install" class="hidden" aria-label="安裝與離線使用">
+    <div class="card">
+      <h2>安裝到手機、離線使用</h2>
+      <div class="kv"><span>目前連線</span><b id="kvNet">—</b></div>
+      <div class="kv"><span>開啟方式</span><b id="kvMode">—</b></div>
+      <div class="kv"><span>離線快取</span><b id="kvSw">檢查中</b></div>
+      <div class="kv"><span>本機相簿</span><b id="kvAlbum">—</b></div>
+      <div class="kv"><span>手機儲存空間</span><b id="kvStorage">—</b></div>
+    </div>
+
+    <div class="card">
+      <h2>方法一：下載離線單檔版（最穩，完全不用網路）</h2>
+      <p class="dim small" style="margin:0 0 10px">整個程式打包成一個 HTML 檔存在手機裡。工地沒收訊時，從「下載」資料夾點開就能拍照、燒錄、下載、做黏貼表 Excel。之前下載的舊檔請刪掉，重新下載這個新版。</p>
+      <button class="btn primary block" id="downloadStandaloneBtn" type="button">下載離線單檔版（HTML）</button>
+      <ol class="steps">
+        <li>下載後到手機「下載」資料夾，點「施工照片資訊板-離線版.html」。</li>
+        <li>若問要用哪個程式開，選 Chrome（不要用檔案檢視器，程式才跑得起來）。</li>
+        <li>開飛航模式再點開一次，確認能用再去工地。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>方法二：加入主畫面（像 App 一樣開）</h2>
+      <p class="dim small" style="margin:0 0 10px">用手機 Chrome 打開公開連結後操作一次，之後從主畫面圖示開啟，離線也能開。若之前加過圖示卻離線打不開，先把舊圖示刪掉，再照下面重新加一次。</p>
+      <button class="btn primary block" id="installBtn" type="button">安裝／加入主畫面</button>
+      <ol class="steps">
+        <li>先連網把這個頁面完整開一次（讓離線快取存好）。</li>
+        <li>按 Chrome 右上角「⋮」選單，選「安裝應用程式」或「加入主畫面」。</li>
+        <li>主畫面出現「施工資訊板」圖示，開飛航模式點它測試一次。</li>
+      </ol>
+      <p class="dim small" style="margin:0">在 Muse 裡面開啟時，瀏覽器可能不給安裝選項；這時用上面方法一最穩。</p>
+    </div>
+
+    <div class="card">
+      <h2>離線時能做什麼</h2>
+      <ul class="plain" style="margin-top:0">
+        <li><b>不用網路：</b>拍照、選照片、讀照片日期與 GPS 座標、燒錄資訊板、逐張下載 JPG、本機相簿、A4 黏貼表 Excel（一頁 10 格）。</li>
+        <li><b>相簿容量：</b>沒有 10 張之類的張數上限，上限是瀏覽器給這個開啟方式的儲存空間；每張照片存原圖＋燒錄圖兩份，約 1–3 MB。用檔案管理員以 content://／file:// 點開離線單檔版時，瀏覽器可能不給長期儲存，相簿只能暫存（關閉就消失），燒錄失敗時畫面會寫明原因並自動改暫存——這時請馬上下載成品或產生 Excel，不要關閉頁面。長期使用請用公開連結在 Chrome 加入主畫面安裝，容量較大也較穩；成品下載確認後把相簿整批刪除，就能一直用下去。</li>
+        <li><b>需要網路：</b>把 GPS 座標查成門牌地址。沒網路時先填座標，回到有訊號處到相簿按「連網補查地址」就會換成地址重新燒錄。</li>
+        <li><b>照片去向：</b>只存在這支手機，不上傳。按下載會跳出儲存視窗，可存到手機檔案、相簿或指定資料夾；確認存好後，相簿裡的副本可整批刪除。</li>
+        <li><b>下載找不到檔案時：</b>瀏覽器常會擋自動多檔下載。改用儲存視窗的「儲存到手機／選擇儲存位置／選擇資料夾（選子資料夾，不要直接選桌面本身）」，或逐張點檔名下載；已下載的檔案在 Chrome「⋮」→「下載內容」裡查得到。</li>
+      </ul>
+      <div class="toolbar">
+        <button class="btn danger small" id="clearAllBtn" type="button">刪除本機相簿全部照片</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 下載／儲存成品 -->
+<div class="modal" id="downloadModal" role="dialog" aria-modal="true" aria-labelledby="downloadTitle">
+  <div class="sheet">
+    <div class="head"><h2 id="downloadTitle">下載成品</h2>
+      <button class="btn small" id="dlClose" type="button">關閉</button></div>
+    <p class="dim small" id="downloadSummary" style="margin:0"></p>
+    <div class="dlactions">
+      <button class="btn primary block hidden" id="dlSaveBtn" type="button">選擇儲存位置，存這個檔案</button>
+      <button class="btn primary block hidden" id="dlDirBtn" type="button">選擇資料夾，全部存進去</button>
+      <button class="btn primary block hidden" id="dlShareBtn" type="button">儲存到手機／分享全部</button>
+      <button class="btn dark block" id="dlAutoBtn" type="button">自動逐張下載到「下載」資料夾</button>
+    </div>
+    <div class="dlstatus" id="dlStatus" role="status"></div>
+    <h3 style="margin:14px 0 4px;font-size:16px">或逐張點檔名下載</h3>
+    <p class="dim small" style="margin:0 0 6px">自動下載被瀏覽器擋住時，點下面每一列的下載按鈕最穩，一次一張不會被擋。</p>
+    <div id="dlList"></div>
+    <h3 style="margin:16px 0 4px;font-size:16px">下載完去哪裡找？</h3>
+    <ul class="plain" style="margin-top:0">
+      <li><b>手機 Chrome：</b>右上角「⋮」選單 →「下載內容」；或開檔案管理員 →「下載」資料夾。用「儲存到手機」時，選「儲存到檔案」可自己挑資料夾，選 Google 相簿就進相簿。</li>
+      <li><b>電腦 Chrome：</b>按 Ctrl+J 看下載清單；預設在「下載」資料夾。單一檔案用「選擇儲存位置」可直接存桌面；多個檔案用「選擇資料夾」時，不要直接選「桌面／下載／文件」本身（Chrome 會擋），請選裡面的子資料夾，或在裡面新建一個資料夾再選它。</li>
+      <li>若「下載內容」裡沒有這些檔名，代表瀏覽器擋下了自動多檔下載，改用上面的「儲存到手機／選擇儲存位置／選擇資料夾」或逐張點檔名。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 單張編輯 -->
+<div class="modal" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="sheet">
+    <div class="head"><h2 id="editTitle">只改這張照片</h2>
+      <button class="btn small" id="editClose" type="button">關閉</button></div>
+    <canvas class="preview" id="editCanvas" width="1200" height="900" aria-label="單張預覽" style="margin-bottom:14px"></canvas>
+    <div id="editForm"></div>
+    <div class="actionrow">
+      <button class="btn primary" id="editSave" type="button">套用並重新燒錄</button>
+      <button class="btn" id="editReset" type="button">恢復跟隨整批</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= helpers ================= */
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function pad2(n){return String(n).padStart(2,"0");}
+function todayIso(){var d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function withTimeout(promise,ms,message){
+  return new Promise(function(resolve,reject){
+    var t=setTimeout(function(){var e=new Error(message);e.name="TimeoutError";reject(e);},ms);
+    promise.then(function(v){clearTimeout(t);resolve(v);},
+      function(e){clearTimeout(t);reject(e instanceof Error?e:new Error(String(e)));});
+  });
+}
+function downloadBlob(blob,filename){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  /* Keep the URL alive well past the click: revoking too early can
+     cancel a slow download before the browser has copied the blob. */
+  setTimeout(function(){URL.revokeObjectURL(url);},120000);
+}
+var noticeTimer=null;
+function notice(msg,skipScroll){
+  var el=$("notice");el.textContent=msg;el.classList.add("show");
+  clearTimeout(noticeTimer);
+  noticeTimer=setTimeout(function(){el.classList.remove("show");},9000);
+  if(!skipScroll)el.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+/* progress + cancel */
+var opToken=0, opCancelled=false;
+function progressStart(label,total){
+  opToken++;opCancelled=false;
+  $("progressBox").classList.add("show");
+  progressUpdate(label,0,total);
+  return opToken;
+}
+function progressUpdate(label,done,total){
+  $("progressLabel").textContent=label+"（"+done+"/"+total+"）";
+  $("progressBar").style.width=(total>0?Math.round(done/total*100):0)+"%";
+}
+function progressDone(){ $("progressBox").classList.remove("show"); }
+$("progressCancel").addEventListener("click",function(){opCancelled=true;});
+
+/* ================= board drawing (ported from the online version) ================= */
+function formatDate(iso,format){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");
+  if(!m)return iso||"";
+  var y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]);
+  return format==="roc" ? "民國"+(y-1911)+"年"+mo+"月"+d+"日"
+                        : y+"年"+mo+"月"+d+"日";
+}
+function boardRows(f){
+  var rows=[
+    {label:"工程名稱",value:(f.project||"").trim()},
+    {label:"施工日期",value:f.date?formatDate(f.date,f.dateFormat):""},
+    {label:"地址",value:(f.address||"").trim()},
+    {label:"施工位置",value:(f.location||"").trim()},
+    {label:"施工項目",value:(f.item||"").trim()},
+    {label:"備註",value:(f.note||"").trim()}
+  ].filter(function(r){return r.value!=="";});
+  return rows.length?rows:[{label:"工程名稱",value:""}];
+}
+var STYLE_COLORS={
+  white:{bg:"#ffffff",labelBg:"#eceff1",text:"#111111",line:"#111111",border:"#111111"},
+  black:{bg:"#101114",labelBg:"#232529",text:"#f5f5f2",line:"#5a5e66",border:"#f5f5f2"},
+  translucent:{bg:"rgba(10,10,12,0.62)",labelBg:"rgba(255,255,255,0.10)",text:"#ffffff",
+    line:"rgba(255,255,255,0.45)",border:"rgba(255,255,255,0.85)"}
+};
+var FONT='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+function wrapText(ctx,text,maxWidth){
+  if(!text)return [""];
+  var lines=[];
+  text.split("\n").forEach(function(par){
+    var line="";
+    for(var i=0;i<par.length;i++){
+      var cand=line+par[i];
+      if(line!==""&&ctx.measureText(cand).width>maxWidth){lines.push(line);line=par[i];}
+      else line=cand;
+    }
+    lines.push(line);
+  });
+  return lines;
+}
+function drawBoard(ctx,width,height,fields,options){
+  var rows=boardRows(fields), colors=STYLE_COLORS[options.style]||STYLE_COLORS.white;
+  var margin=Math.round(Math.min(width,height)*0.025);
+  var maxBoardWidth=width-margin*2;
+  var boardWidth=Math.min(width*0.54*options.scale,maxBoardWidth);
+  boardWidth=Math.max(boardWidth,Math.min(260,maxBoardWidth));
+  var fontSize=Math.max(13,boardWidth/17.5);
+  var lineHeight=fontSize*1.32, padX=fontSize*0.55, padY=fontSize*0.34;
+  var labelWidth=fontSize*4.9;
+  var valueWidth=boardWidth-labelWidth-padX*2;
+  ctx.font="600 "+fontSize+"px "+FONT;
+  var wrapped=rows.map(function(r){return wrapText(ctx,r.value,valueWidth);});
+  var rowHeights=wrapped.map(function(l){return Math.max(1,l.length)*lineHeight+padY*2;});
+  var boardHeight=rowHeights.reduce(function(s,h){return s+h;},0);
+  var x=options.position.endsWith("left")?margin:width-margin-boardWidth;
+  var y=options.position.indexOf("top")===0?margin:height-margin-boardHeight;
+  ctx.save();
+  ctx.fillStyle=colors.bg;ctx.fillRect(x,y,boardWidth,boardHeight);
+  ctx.fillStyle=colors.labelBg;ctx.fillRect(x,y,labelWidth,boardHeight);
+  ctx.textBaseline="top";
+  var rowY=y;
+  rows.forEach(function(row,i){
+    ctx.fillStyle=colors.text;
+    ctx.font="700 "+fontSize+"px "+FONT;
+    ctx.fillText(row.label,x+padX,rowY+padY+(lineHeight-fontSize)/2);
+    ctx.font="600 "+fontSize+"px "+FONT;
+    wrapped[i].forEach(function(line,li){
+      ctx.fillText(line,x+labelWidth+padX,rowY+padY+li*lineHeight+(lineHeight-fontSize)/2);
+    });
+    rowY+=rowHeights[i];
+  });
+  ctx.strokeStyle=colors.line;
+  ctx.lineWidth=Math.max(1.5,fontSize/16);
+  ctx.beginPath();
+  ctx.moveTo(x+labelWidth,y);ctx.lineTo(x+labelWidth,y+boardHeight);
+  var lineY=y;
+  for(var i=0;i<rowHeights.length-1;i++){
+    lineY+=rowHeights[i];
+    ctx.moveTo(x,lineY);ctx.lineTo(x+boardWidth,lineY);
+  }
+  ctx.stroke();
+  ctx.strokeStyle=colors.border;
+  ctx.lineWidth=Math.max(2.5,fontSize/9);
+  ctx.strokeRect(x,y,boardWidth,boardHeight);
+  ctx.restore();
+}
+
+/* ================= image loading (downscale-first, dozens-safe) ================= */
+var WORKING_MAX_EDGE=2048;
+function fitSize(w,h,maxEdge){
+  var longest=Math.max(w,h);
+  if(longest<=maxEdge)return{width:w,height:h};
+  var r=maxEdge/longest;
+  return{width:Math.max(1,Math.round(w*r)),height:Math.max(1,Math.round(h*r))};
+}
+function makeCanvas(w,h){var c=document.createElement("canvas");c.width=w;c.height=h;return c;}
+async function readImageDimensions(file){
+  try{
+    var head=new Uint8Array(await file.slice(0,1024*1024).arrayBuffer());
+    if(head[0]===0xff&&head[1]===0xd8){
+      var off=2;
+      while(off+9<=head.length){
+        if(head[off]!==0xff)break;
+        var marker=head[off+1]||0;
+        if(marker===0xda||marker===0xd9)break;
+        var seg=((head[off+2]||0)<<8)|(head[off+3]||0);
+        if(seg<2)break;
+        if(marker===0xc0||marker===0xc1||marker===0xc2){
+          var h=((head[off+5]||0)<<8)|(head[off+6]||0);
+          var w=((head[off+7]||0)<<8)|(head[off+8]||0);
+          return w>0&&h>0?{width:w,height:h}:null;
+        }
+        off+=2+seg;
+      }
+      return null;
+    }
+    if(head[0]===0x89&&head[1]===0x50&&head[2]===0x4e){
+      var view=new DataView(head.buffer,head.byteOffset,head.byteLength);
+      return{width:view.getUint32(16),height:view.getUint32(20)};
+    }
+    return null;
+  }catch(e){return null;}
+}
+async function loadBitmap(file,maxEdge){
+  maxEdge=maxEdge||WORKING_MAX_EDGE;
+  var dims=await readImageDimensions(file);
+  var attempts;
+  if(dims&&Math.max(dims.width,dims.height)>maxEdge){
+    attempts=[
+      {imageOrientation:"from-image",
+       resizeWidth:Math.max(1,Math.round(dims.width*(maxEdge/Math.max(dims.width,dims.height)))),
+       resizeQuality:"high"},
+      {imageOrientation:"from-image"},
+      {resizeWidth:maxEdge,resizeQuality:"high"},
+      {}
+    ];
+  }else{
+    attempts=[{imageOrientation:"from-image"},{}];
+  }
+  var bitmap=null,lastError=null;
+  for(var i=0;i<attempts.length;i++){
+    try{bitmap=await createImageBitmap(file,attempts[i]);break;}
+    catch(e){lastError=e;}
+  }
+  if(!bitmap)throw lastError instanceof Error?lastError:new Error("照片讀取失敗。");
+  if(Math.max(bitmap.width,bitmap.height)>maxEdge*1.4){
+    var s=fitSize(bitmap.width,bitmap.height,maxEdge);
+    var canvas=makeCanvas(s.width,s.height);
+    var ctx=canvas.getContext("2d");
+    if(ctx){
+      ctx.drawImage(bitmap,0,0,s.width,s.height);
+      var shrunk=await createImageBitmap(canvas);
+      bitmap.close();
+      return shrunk;
+    }
+  }
+  return bitmap;
+}
+function canvasToJpegBlob(canvas,quality){
+  return new Promise(function(resolve,reject){
+    canvas.toBlob(function(b){b?resolve(b):reject(new Error("照片轉檔失敗。"));},
+      "image/jpeg",quality||0.87);
+  });
+}
+async function makeThumbnailBlob(file){
+  var bitmap=await loadBitmap(file,384);
+  try{
+    var s=fitSize(bitmap.width,bitmap.height,384);
+    var canvas=makeCanvas(s.width,s.height);
+    canvas.getContext("2d").drawImage(bitmap,0,0,s.width,s.height);
+    return await canvasToJpegBlob(canvas,0.72);
+  }finally{bitmap.close();}
+}
+function renderPhoto(bitmap,fields,options){
+  var s=fitSize(bitmap.width,bitmap.height,WORKING_MAX_EDGE);
+  var original=makeCanvas(s.width,s.height);
+  original.getContext("2d").drawImage(bitmap,0,0,s.width,s.height);
+  var burned=makeCanvas(s.width,s.height);
+  var bctx=burned.getContext("2d");
+  bctx.drawImage(original,0,0);
+  drawBoard(bctx,s.width,s.height,fields,options);
+  var ts=fitSize(s.width,s.height,384);
+  var thumb=makeCanvas(ts.width,ts.height);
+  thumb.getContext("2d").drawImage(burned,0,0,ts.width,ts.height);
+  return{original:original,burned:burned,thumb:thumb,width:s.width,height:s.height};
+}
+function photoFilename(fields,suffix){
+  var parts=[(fields.project||"").trim()||"施工照片",fields.date,(fields.item||"").trim()]
+    .filter(Boolean).join("_").replace(/[\\/:*?"<>|]/g,"-");
+  return parts+(suffix||"")+".jpg";
+}
+</script>
+<script>
+"use strict";
+/* ================= EXIF: GPS + capture date (ported) ================= */
+var TYPE_SIZES={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
+function exifU16(t,off){return t.view.getUint16(t.base+off,t.littleEndian);}
+function exifU32(t,off){return t.view.getUint32(t.base+off,t.littleEndian);}
+function readIfd(t,ifdOffset){
+  var entries=new Map();
+  if(ifdOffset<=0||t.base+ifdOffset+2>t.view.byteLength)return entries;
+  var count=exifU16(t,ifdOffset);
+  for(var i=0;i<count;i++){
+    var e=ifdOffset+2+i*12;
+    if(t.base+e+12>t.view.byteLength)break;
+    var tag=exifU16(t,e),type=exifU16(t,e+2),n=exifU32(t,e+4);
+    var size=(TYPE_SIZES[type]||1)*n;
+    entries.set(tag,{type:type,count:n,valueOffset:size<=4?e+8:exifU32(t,e+8)});
+  }
+  return entries;
+}
+function readAscii(t,entry){
+  if(!entry)return "";
+  var text="";
+  for(var i=0;i<entry.count;i++){
+    var at=t.base+entry.valueOffset+i;
+    if(at>=t.view.byteLength)break;
+    var code=t.view.getUint8(at);
+    if(code===0)break;
+    text+=String.fromCharCode(code);
+  }
+  return text.trim();
+}
+function readLong(t,entry){
+  if(!entry||t.base+entry.valueOffset+4>t.view.byteLength)return 0;
+  return exifU32(t,entry.valueOffset);
+}
+function readCoordinate(t,entry){
+  if(!entry||entry.count<3)return undefined;
+  var parts=[];
+  for(var i=0;i<3;i++){
+    var at=entry.valueOffset+i*8;
+    if(t.base+at+8>t.view.byteLength)return undefined;
+    var num=exifU32(t,at),den=exifU32(t,at+4);
+    parts.push(den===0?0:num/den);
+  }
+  return parts[0]+parts[1]/60+parts[2]/3600;
+}
+function parseExifDate(text){
+  var m=/^(\d{4}):(\d{2}):(\d{2})/.exec(text||"");
+  if(!m||m[1]==="0000"||m[2]==="00"||m[3]==="00")return undefined;
+  return m[1]+"-"+m[2]+"-"+m[3];
+}
+function parseTiff(view,base){
+  var result={};
+  if(base+8>view.byteLength)return result;
+  var order=view.getUint16(base,false);
+  var little=order===0x4949;
+  if(!little&&order!==0x4d4d)return result;
+  var t={view:view,base:base,littleEndian:little};
+  if(exifU16(t,2)!==42)return result;
+  var ifd0=readIfd(t,exifU32(t,4));
+  var exifOff=readLong(t,ifd0.get(0x8769));
+  if(exifOff){
+    var exifIfd=readIfd(t,exifOff);
+    result.date=parseExifDate(readAscii(t,exifIfd.get(0x9003)))||
+                parseExifDate(readAscii(t,exifIfd.get(0x9004)));
+  }
+  if(!result.date)result.date=parseExifDate(readAscii(t,ifd0.get(0x0132)));
+  var gpsOff=readLong(t,ifd0.get(0x8825));
+  if(gpsOff){
+    var gps=readIfd(t,gpsOff);
+    var latRef=readAscii(t,gps.get(1)),lngRef=readAscii(t,gps.get(3));
+    var lat=readCoordinate(t,gps.get(2)),lng=readCoordinate(t,gps.get(4));
+    if(lat!==undefined&&latRef.indexOf("S")===0)lat=-lat;
+    if(lng!==undefined&&lngRef.indexOf("W")===0)lng=-lng;
+    if(lat!==undefined&&lng!==undefined&&lat!==0&&lng!==0&&
+       Math.abs(lat)<=90&&Math.abs(lng)<=180){
+      result.latitude=lat;result.longitude=lng;
+    }
+  }
+  return result;
+}
+function findTiffBase(bytes){
+  if(bytes.length>4&&bytes[0]===0xff&&bytes[1]===0xd8){
+    var off=2;
+    while(off+4<=bytes.length){
+      if(bytes[off]!==0xff)break;
+      var marker=bytes[off+1]||0;
+      if(marker===0xda||marker===0xd9)break;
+      var seg=((bytes[off+2]||0)<<8)|(bytes[off+3]||0);
+      if(seg<2)break;
+      if(marker===0xe1&&bytes[off+4]===0x45&&bytes[off+5]===0x78&&
+         bytes[off+6]===0x69&&bytes[off+7]===0x66)return off+10;
+      off+=2+seg;
+    }
+  }
+  var limit=Math.min(bytes.length-6,1024*1024);
+  for(var i=0;i<limit;i++){
+    if(bytes[i]===0x45&&bytes[i+1]===0x78&&bytes[i+2]===0x69&&
+       bytes[i+3]===0x66&&bytes[i+4]===0&&bytes[i+5]===0)return i+6;
+  }
+  return -1;
+}
+async function readPhotoExif(file){
+  try{
+    var head=await file.slice(0,1024*1024).arrayBuffer();
+    var base=findTiffBase(new Uint8Array(head));
+    if(base<0)return{};
+    return parseTiff(new DataView(head),base);
+  }catch(e){return{};}
+}
+function formatCoordinates(lat,lng){return lat.toFixed(5)+", "+lng.toFixed(5);}
+
+/* ================= reverse geocode (online only; offline keeps GPS) ================= */
+function formatTaiwanAddress(address,displayName){
+  var city=address.city||address.county||"";
+  var district=address.city_district||address.suburb||address.district||address.town||"";
+  var road=address.road||"";
+  var house=address.house_number?address.house_number+"號":"";
+  var composed=city+(district===city?"":district)+road+house;
+  if(composed)return composed;
+  return (displayName||"").split(",").map(function(p){return p.trim();})
+    .filter(function(p){return p&&p!=="臺灣"&&p!=="台灣"&&!/^\d{3,5}$/.test(p);})
+    .reverse().join("");
+}
+var geocodeCache=new Map();
+async function reverseGeocode(lat,lng){
+  var key=lat.toFixed(3)+","+lng.toFixed(3);
+  if(geocodeCache.has(key))return geocodeCache.get(key);
+  var address=null;
+  if(navigator.onLine){
+    try{
+      var url="https://nominatim.openstreetmap.org/reverse?format=jsonv2"+
+        "&lat="+lat+"&lon="+lng+"&zoom=18&accept-language=zh-TW";
+      var ctrl=("AbortController" in window)?new AbortController():null;
+      var timer=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
+      var res=await fetch(url,{headers:{Accept:"application/json"},
+        signal:ctrl?ctrl.signal:undefined});
+      if(timer)clearTimeout(timer);
+      if(res.ok){
+        var data=await res.json();
+        address=formatTaiwanAddress(data.address||{},data.display_name||"")||null;
+      }
+    }catch(e){address=null;}
+  }
+  /* Only cache real answers; an offline miss must retry when back online. */
+  if(address)geocodeCache.set(key,address);
+  return address;
+}
+
+/* ================= on-device storage (IndexedDB, memory fallback) ================= */
+var DB_NAME="construction-board", dbPromise=null, storageMode="indexeddb";
+var storageWarning=""; /* set when persistent storage is unavailable */
+var memPhotos=new Map(), memSettings=null;
+function noteStorageFallback(reason){
+  if(storageMode!=="memory"){
+    storageMode="memory";
+    storageWarning=reason||"瀏覽器不給長期儲存空間";
+  }
+}
+function openDb(){
+  if(dbPromise)return dbPromise;
+  dbPromise=new Promise(function(resolve){
+    if(!("indexedDB" in window)){
+      noteStorageFallback("此開啟方式不支援本機資料庫");resolve(null);return;}
+    var req;
+    try{req=indexedDB.open(DB_NAME,1);}
+    catch(e){noteStorageFallback("本機資料庫被瀏覽器拒絕（"+(e.name||e.message)+"）");
+      resolve(null);return;}
+    /* Some file/content openings leave the open request hanging forever;
+       never let storage block burning. */
+    var openTimer=setTimeout(function(){
+      noteStorageFallback("本機資料庫開啟逾時");resolve(null);
+    },5000);
+    var settle=function(db){clearTimeout(openTimer);resolve(db);};
+    req.onupgradeneeded=function(){
+      var db=req.result;
+      if(!db.objectStoreNames.contains("photos"))
+        db.createObjectStore("photos",{keyPath:"id",autoIncrement:true});
+      if(!db.objectStoreNames.contains("kv"))
+        db.createObjectStore("kv",{keyPath:"key"});
+    };
+    req.onsuccess=function(){settle(req.result);};
+    req.onerror=function(){noteStorageFallback("本機資料庫開啟失敗");settle(null);};
+    req.onblocked=function(){noteStorageFallback("本機資料庫被其他分頁占用");settle(null);};
+  });
+  return dbPromise;
+}
+function idbTx(store,mode,fn){
+  return openDb().then(function(db){
+    if(!db)return null;
+    return new Promise(function(resolve,reject){
+      var tx=db.transaction(store,mode);
+      var req=fn(tx.objectStore(store));
+      tx.oncomplete=function(){resolve(req?req.result:undefined);};
+      tx.onerror=function(){reject(tx.error||new Error("儲存失敗"));};
+      tx.onabort=function(){reject(tx.error||new Error("儲存被中斷"));};
+    });
+  });
+}
+async function dbAllPhotos(){
+  var rows=null;
+  try{rows=await idbTx("photos","readonly",function(s){return s.getAll();});}
+  catch(e){noteStorageFallback("讀取本機相簿失敗（"+(e.name||e.message)+"）");}
+  if(rows==null)rows=[];
+  var seen=new Set(rows.map(function(r){return r.id;}));
+  memPhotos.forEach(function(photo,id){if(!seen.has(id))rows.push(photo);});
+  rows.sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)||b.id-a.id;});
+  return rows;
+}
+var memIdCounter=0;
+function memPhotoId(){return Date.now()*1000+(memIdCounter++%1000);}
+/* Storage failure must never fail a burn: keep the photo in memory so it
+   can still be downloaded / put into the Excel sheet in this session.
+   This is the content:// / file:// case, where the browser may refuse
+   IndexedDB or give it almost no quota. */
+async function dbAddPhoto(photo){
+  try{
+    var id=await idbTx("photos","readwrite",function(s){return s.add(photo);});
+    if(id!=null)return id;
+  }catch(e){
+    noteStorageFallback(e.name==="QuotaExceededError"
+      ?"本機相簿空間已滿":"存入本機相簿失敗（"+(e.name||e.message)+"）");
+  }
+  if(photo.id==null)photo.id=memPhotoId();
+  memPhotos.set(photo.id,photo);
+  return photo.id;
+}
+async function dbPutPhoto(photo){
+  try{
+    var r=await idbTx("photos","readwrite",function(s){return s.put(photo);});
+    if(r!=null){memPhotos.delete(photo.id);return;}
+  }catch(e){
+    noteStorageFallback(e.name==="QuotaExceededError"
+      ?"本機相簿空間已滿":"更新本機相簿失敗（"+(e.name||e.message)+"）");
+  }
+  memPhotos.set(photo.id,photo);
+}
+async function dbDeletePhoto(id){
+  try{await idbTx("photos","readwrite",function(s){return s.delete(id);});}
+  catch(e){/* already gone or storage unavailable; memory copy removed below */}
+  memPhotos.delete(id);
+}
+async function dbClearPhotos(){
+  try{await idbTx("photos","readwrite",function(s){return s.clear();});}
+  catch(e){/* memory copy cleared below */}
+  memPhotos.clear();
+}
+async function dbGetSettings(){
+  try{
+    var row=await idbTx("kv","readonly",function(s){return s.get("settings");});
+    if(row&&row.value)return row.value;
+  }catch(e){noteStorageFallback("讀取設定失敗（"+(e.name||e.message)+"）");}
+  return memSettings;
+}
+async function dbSaveSettings(value){
+  memSettings=value;
+  try{await idbTx("kv","readwrite",function(s){return s.put({key:"settings",value:value});});}
+  catch(e){/* settings are a convenience; never surface as a failure */}
+}
+</script>
+<script>
+"use strict";
+/* ================= A4 photo sheet Excel (.xlsx), template geometry =================
+   Replicates the user's template workbook (Sheet1 left block B:J):
+   A4 portrait, scale 95%, margins 0.7087/0.7480 in, columns B-E and G-J
+   width 9 with F hidden, default row height 16.5pt, font PMingLiU 12.
+   One page = 47 rows: 2 header rows merged B:J, then 5 bands of
+   8 photo rows (merged 4 cols) + 1 caption row, 2 columns = 10 cells.
+   Pages stack vertically in one sheet with manual page breaks and a
+   print area, so printing outputs every page and everything (images,
+   captions, headers) stays editable in Excel. The workbook is written
+   by hand (stored ZIP, no library) so it works fully offline. */
+var XLSX_COL_PX={1:77,2:77,3:77,4:77,5:0,6:77,7:77,8:77,9:77,10:77,11:77};
+var XLSX_ROW_PX=22;              /* 16.5pt at 96dpi */
+var XLSX_BOX_W=308,XLSX_BOX_H=176; /* 4 cols x 8 rows; col width 9 at PMingLiU 12 = 77px */
+var EMU_PER_PX=9525;
+function xmlEsc(s){
+  return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+var CRC_TABLE=null;
+function crc32(bytes){
+  if(!CRC_TABLE){
+    CRC_TABLE=[];
+    for(var n=0;n<256;n++){
+      var c=n;
+      for(var k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);
+      CRC_TABLE[n]=c>>>0;
+    }
+  }
+  var crc=0xffffffff;
+  for(var i=0;i<bytes.length;i++)
+    crc=CRC_TABLE[(crc^bytes[i])&0xff]^(crc>>>8);
+  return (crc^0xffffffff)>>>0;
+}
+/* Stored (uncompressed) ZIP: JPEGs do not shrink further, and skipping
+   deflate keeps this dependency-free and fast on phones. */
+function zipStore(files){
+  var encoder=new TextEncoder(),chunks=[],central=[],offset=0;
+  var now=new Date();
+  var dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|
+    ((Math.floor(now.getSeconds()/2))&31);
+  var dosDate=(((Math.max(1980,now.getFullYear())-1980)&127)<<9)|
+    (((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  files.forEach(function(f){
+    var name=encoder.encode(f.name);
+    var data=(f.data instanceof Uint8Array)?f.data:encoder.encode(f.data);
+    var crc=crc32(data);
+    var local=new DataView(new ArrayBuffer(30));
+    local.setUint32(0,0x04034b50,true);
+    local.setUint16(4,20,true);
+    local.setUint16(6,0x0800,true); /* UTF-8 names */
+    local.setUint16(8,0,true);      /* store */
+    local.setUint16(10,dosTime,true);
+    local.setUint16(12,dosDate,true);
+    local.setUint32(14,crc,true);
+    local.setUint32(18,data.length,true);
+    local.setUint32(22,data.length,true);
+    local.setUint16(26,name.length,true);
+    local.setUint16(28,0,true);
+    chunks.push(new Uint8Array(local.buffer),name,data);
+    var cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true);
+    cen.setUint16(4,20,true);
+    cen.setUint16(6,20,true);
+    cen.setUint16(8,0x0800,true);
+    cen.setUint16(10,0,true);
+    cen.setUint16(12,dosTime,true);
+    cen.setUint16(14,dosDate,true);
+    cen.setUint32(16,crc,true);
+    cen.setUint32(20,data.length,true);
+    cen.setUint32(24,data.length,true);
+    cen.setUint16(28,name.length,true);
+    cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),name);
+    offset+=30+name.length+data.length;
+  });
+  var centralSize=central.reduce(function(s,c){return s+c.length;},0);
+  var end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,files.length,true);
+  end.setUint16(10,files.length,true);
+  end.setUint32(12,centralSize,true);
+  end.setUint32(16,offset,true);
+  return new Blob(chunks.concat(central,[new Uint8Array(end.buffer)]),
+    {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function colLetter(index){ /* 0-based */
+  var s="",n=index+1;
+  while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}
+  return s;
+}
+/* Anchor end cell for an image placed at (col,row)+offset with px size,
+   walking the template column widths / row height. */
+function anchorEnd(col,row,offX,offY,widthPx,heightPx){
+  var x=offX+widthPx,c=col;
+  while(c<30){
+    var w=XLSX_COL_PX[c]!=null?XLSX_COL_PX[c]:68;
+    if(x<w||w===0&&x===0)break;
+    if(w>0&&x>=w){x-=w;c++;}
+    else if(w===0){c++;}
+    else break;
+  }
+  var y=offY+heightPx,r=row;
+  while(y>=XLSX_ROW_PX){y-=XLSX_ROW_PX;r++;}
+  return{col:c,colOff:Math.round(x*EMU_PER_PX),row:r,
+    rowOff:Math.round(y*EMU_PER_PX)};
+}
+function buildSheetXlsx(pages){
+  var pageCount=Math.max(1,pages.length);
+  var totalRows=pageCount*47;
+  var images=[]; /* {bytes,anchorXml} in placement order */
+  var merges=[],rowXml=[],breaks=[];
+  for(var page=0;page<pageCount;page++){
+    var base=page*47; /* 0-based first row of this page */
+    var data=pages[page]||{title:"",subtitle:"",cells:[]};
+    if(page>0)breaks.push(base); /* break after row `base` (1-based count) */
+    merges.push("B"+(base+1)+":J"+(base+1));
+    merges.push("B"+(base+2)+":J"+(base+2));
+    for(var band=0;band<5;band++){
+      var photoRow=base+3+band*9;   /* 1-based */
+      var captionRow=photoRow+8;
+      merges.push("B"+photoRow+":E"+(captionRow-1));
+      merges.push("G"+photoRow+":J"+(captionRow-1));
+      merges.push("B"+captionRow+":E"+captionRow);
+      merges.push("G"+captionRow+":J"+captionRow);
+    }
+    for(var r=1;r<=47;r++){
+      var rowNum=base+r;
+      var isHeader=(r<=2);
+      var cells="";
+      for(var c=1;c<=9;c++){ /* B..J */
+        var ref=colLetter(c)+rowNum;
+        var text=null,style=isHeader?2:1;
+        if(r===1&&c===1)text=data.title;
+        else if(r===2&&c===1)text=data.subtitle;
+        else if(r>=3&&(r-3)%9===8&&(c===1||c===6)){
+          var bandIndex=Math.floor((r-3)/9);
+          var cellIndex=bandIndex*2+(c===1?0:1);
+          var cell=data.cells[cellIndex];
+          text=cell?cell.caption:"";
+          style=3;
+        }
+        if(text){
+          cells+='<c r="'+ref+'" s="'+style+'" t="inlineStr"><is>'+
+            '<t xml:space="preserve">'+xmlEsc(text)+"</t></is></c>";
+        }else{
+          cells+='<c r="'+ref+'" s="'+style+'"/>';
+        }
+      }
+      rowXml.push('<row r="'+rowNum+'" spans="2:10" ht="16.5" customHeight="1">'+cells+"</row>");
+    }
+    /* Images, left-to-right, top-to-bottom: 10 per page. */
+    for(var i=0;i<10;i++){
+      var item=data.cells[i];
+      if(!item||!item.bytes)continue;
+      var band2=Math.floor(i/2),right=i%2===1;
+      var startCol=right?6:1;
+      var startRow=base+2+band2*9; /* 0-based */
+      var ratio=Math.min(XLSX_BOX_W/item.width,XLSX_BOX_H/item.height);
+      var wPx=Math.max(1,Math.round(item.width*ratio));
+      var hPx=Math.max(1,Math.round(item.height*ratio));
+      var offX=Math.round((XLSX_BOX_W-wPx)/2);
+      var offY=Math.round((XLSX_BOX_H-hPx)/2);
+      var end=anchorEnd(startCol,startRow,offX,offY,wPx,hPx);
+      images.push({bytes:item.bytes,caption:item.caption||"",
+        fromCol:startCol,fromColOff:offX*EMU_PER_PX,
+        fromRow:startRow,fromRowOff:offY*EMU_PER_PX,
+        toCol:end.col,toColOff:end.colOff,
+        toRow:end.row,toRowOff:end.rowOff,
+        cx:wPx*EMU_PER_PX,cy:hPx*EMU_PER_PX});
+    }
+  }
+  var sheetXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '+
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    '<sheetPr><pageSetUpPr fitToPage="0"/></sheetPr>'+
+    '<dimension ref="B1:J'+totalRows+'"/>'+
+    '<sheetViews><sheetView tabSelected="1" zoomScale="85" zoomScaleNormal="85" workbookViewId="0">'+
+    '<selection activeCell="B1" sqref="B1"/></sheetView></sheetViews>'+
+    '<sheetFormatPr defaultRowHeight="16.5"/>'+
+    "<cols>"+
+    '<col min="1" max="1" width="6.25" customWidth="1"/>'+
+    '<col min="2" max="5" width="9" customWidth="1"/>'+
+    '<col min="6" max="6" width="0" hidden="1" customWidth="1"/>'+
+    '<col min="7" max="10" width="9" customWidth="1"/>'+
+    '<col min="11" max="11" width="2" customWidth="1"/>'+
+    "</cols>"+
+    "<sheetData>"+rowXml.join("")+"</sheetData>"+
+    '<mergeCells count="'+merges.length+'">'+
+    merges.map(function(m){return '<mergeCell ref="'+m+'"/>';}).join("")+
+    "</mergeCells>"+
+    '<printOptions horizontalCentered="1" verticalCentered="1"/>'+
+    '<pageMargins left="0.70866141732283472" right="0.70866141732283472" '+
+    'top="0.74803149606299213" bottom="0.74803149606299213" '+
+    'header="0.31496062992125984" footer="0.31496062992125984"/>'+
+    '<pageSetup paperSize="9" scale="95" orientation="portrait"/>'+
+    (breaks.length
+      ?'<rowBreaks count="'+breaks.length+'" manualBreakCount="'+breaks.length+'">'+
+       breaks.map(function(b){
+         return '<brk id="'+b+'" min="0" max="16383" man="1"/>';
+       }).join("")+"</rowBreaks>"
+      :"")+
+    (images.length?'<drawing r:id="rId1"/>':"")+
+    "</worksheet>";
+  var drawingXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" '+
+    'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '+
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    images.map(function(img,i){
+      return "<xdr:twoCellAnchor>"+
+        "<xdr:from><xdr:col>"+img.fromCol+"</xdr:col><xdr:colOff>"+img.fromColOff+
+        "</xdr:colOff><xdr:row>"+img.fromRow+"</xdr:row><xdr:rowOff>"+img.fromRowOff+
+        "</xdr:rowOff></xdr:from>"+
+        "<xdr:to><xdr:col>"+img.toCol+"</xdr:col><xdr:colOff>"+img.toColOff+
+        "</xdr:colOff><xdr:row>"+img.toRow+"</xdr:row><xdr:rowOff>"+img.toRowOff+
+        "</xdr:rowOff></xdr:to>"+
+        "<xdr:pic><xdr:nvPicPr>"+
+        '<xdr:cNvPr id="'+(i+2)+'" name="照片 '+(i+1)+'" descr="'+xmlEsc(img.caption)+'"/>'+
+        "<xdr:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></xdr:cNvPicPr></xdr:nvPicPr>"+
+        '<xdr:blipFill><a:blip r:embed="rId'+(i+1)+'"/>'+
+        "<a:stretch><a:fillRect/></a:stretch></xdr:blipFill>"+
+        '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+img.cx+'" cy="'+img.cy+
+        '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>'+
+        "</xdr:pic><xdr:clientData/></xdr:twoCellAnchor>";
+    }).join("")+"</xdr:wsDr>";
+  var stylesXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<fonts count="2">'+
+    '<font><sz val="12"/><color theme="1"/><name val="新細明體"/>'+
+    '<family val="2"/><charset val="136"/><scheme val="minor"/></font>'+
+    '<font><b/><sz val="12"/><color theme="1"/><name val="新細明體"/>'+
+    '<family val="2"/><charset val="136"/><scheme val="minor"/></font>'+
+    "</fonts>"+
+    '<fills count="2"><fill><patternFill patternType="none"/></fill>'+
+    '<fill><patternFill patternType="gray125"/></fill></fills>'+
+    '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'+
+    '<border><left style="thin"><color indexed="64"/></left>'+
+    '<right style="thin"><color indexed="64"/></right>'+
+    '<top style="thin"><color indexed="64"/></top>'+
+    '<bottom style="thin"><color indexed="64"/></bottom><diagonal/></border></borders>'+
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0">'+
+    '<alignment vertical="center"/></xf></cellStyleXfs>'+
+    '<cellXfs count="4">'+
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0">'+
+    '<alignment vertical="center"/></xf>'+
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" '+
+    'applyBorder="1" applyAlignment="1">'+
+    '<alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" '+
+    'applyFont="1" applyBorder="1" applyAlignment="1">'+
+    '<alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" '+
+    'applyBorder="1" applyAlignment="1">'+
+    '<alignment horizontal="center" vertical="center" shrinkToFit="1"/></xf>'+
+    "</cellXfs>"+
+    '<cellStyles count="1"><cellStyle name="一般" xfId="0" builtinId="0"/></cellStyles>'+
+    "</styleSheet>";
+  var workbookXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '+
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    '<bookViews><workbookView/></bookViews>'+
+    '<sheets><sheet name="黏貼表" sheetId="1" r:id="rId1"/></sheets>'+
+    "<definedNames>"+
+    '<definedName name="_xlnm.Print_Area" localSheetId="0">'+
+    "'黏貼表'!$B$1:$J$"+totalRows+"</definedName></definedNames>"+
+    '<calcPr calcId="191029"/></workbook>';
+  var files=[
+    {name:"[Content_Types].xml",data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+      '<Default Extension="xml" ContentType="application/xml"/>'+
+      '<Default Extension="jpeg" ContentType="image/jpeg"/>'+
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+      (images.length
+        ?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'
+        :"")+
+      "</Types>"},
+    {name:"_rels/.rels",data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'+
+      "</Relationships>"},
+    {name:"xl/workbook.xml",data:workbookXml},
+    {name:"xl/_rels/workbook.xml.rels",data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+
+      "</Relationships>"},
+    {name:"xl/styles.xml",data:stylesXml},
+    {name:"xl/worksheets/sheet1.xml",data:sheetXml}
+  ];
+  if(images.length){
+    files.push({name:"xl/worksheets/_rels/sheet1.xml.rels",data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>'+
+      "</Relationships>"});
+    files.push({name:"xl/drawings/drawing1.xml",data:drawingXml});
+    files.push({name:"xl/drawings/_rels/drawing1.xml.rels",data:
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      images.map(function(_,i){
+        return '<Relationship Id="rId'+(i+1)+
+          '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"'+
+          ' Target="../media/image'+(i+1)+'.jpeg"/>';
+      }).join("")+"</Relationships>"});
+    images.forEach(function(img,i){
+      files.push({name:"xl/media/image"+(i+1)+".jpeg",data:img.bytes});
+    });
+  }
+  return zipStore(files);
+}
+</script>
+<script>
+"use strict";
+/* ================= app state ================= */
+var fields={project:"",date:todayIso(),dateFormat:"roc",address:"",
+  location:"",item:"",note:""};
+var options={position:"bottom-right",style:"white",scale:1};
+var queue=[];            /* {key,file,fingerprint,thumbUrl,date,address,lat,lng,ownFields,error} */
+var selectedKey="";
+var photos=[];           /* album rows from IndexedDB */
+var photoUrls=new Map(); /* id -> {thumb,burned} object URLs */
+var openBatchId="";
+var albumSelected=new Set();
+var sheetSelected=new Set();
+var sheetOrder=[]; /* photo ids in export order */
+var sheetCaptionMode="auto";
+var autoAddress="";      /* last auto-filled common address (manual edits win) */
+var settingsTimer=null;
+
+function effectiveFields(item){
+  if(item.ownFields)return Object.assign({},item.ownFields);
+  var f=Object.assign({},fields);
+  if(item.date)f.date=item.date;
+  if(item.address!=null)f.address=item.address;
+  return f;
+}
+function selectedItem(){
+  return queue.find(function(q){return q.key===selectedKey;})||queue[0]||null;
+}
+function saveSettingsSoon(){
+  clearTimeout(settingsTimer);
+  settingsTimer=setTimeout(function(){
+    dbSaveSettings({
+      project:fields.project,dateFormat:fields.dateFormat,location:fields.location,
+      item:fields.item,note:fields.note,address:fields.address,
+      position:options.position,style:options.style,scale:options.scale
+    }).catch(function(){});
+  },400);
+}
+
+/* ================= tabs ================= */
+document.querySelectorAll(".tabs button").forEach(function(btn){
+  btn.addEventListener("click",function(){switchTab(btn.dataset.tab);});
+});
+function switchTab(name){
+  document.querySelectorAll(".tabs button").forEach(function(b){
+    b.setAttribute("aria-selected",b.dataset.tab===name?"true":"false");
+  });
+  ["make","album","sheet","install"].forEach(function(t){
+    $("tab-"+t).classList.toggle("hidden",t!==name);
+  });
+  if(name==="album")renderAlbum();
+  if(name==="sheet")renderSheet();
+  if(name==="install")refreshInstallInfo();
+  window.scrollTo({top:0});
+}
+
+/* ================= segmented controls ================= */
+function bindSeg(id,get,set){
+  var box=$(id);
+  box.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){set(b.dataset.v);syncSeg(id,get());});
+  });
+  syncSeg(id,get());
+}
+function syncSeg(id,value){
+  $(id).querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed",b.dataset.v===String(value)?"true":"false");
+  });
+}
+
+/* ================= common form ================= */
+function syncFormFromState(){
+  $("f-project").value=fields.project;
+  $("f-date").value=fields.date;
+  $("f-address").value=fields.address;
+  $("f-location").value=fields.location;
+  $("f-item").value=fields.item;
+  $("f-note").value=fields.note;
+  $("f-scale").value=Math.round(options.scale*100);
+  $("scaleVal").textContent=Math.round(options.scale*100)+"%";
+  syncSeg("dateFormatSeg",fields.dateFormat);
+  syncSeg("posGrid",options.position);
+  syncSeg("styleSeg",options.style);
+}
+function bindForm(){
+  $("f-project").addEventListener("input",function(e){fields.project=e.target.value;onFieldsChanged();});
+  $("f-location").addEventListener("input",function(e){fields.location=e.target.value;onFieldsChanged();});
+  $("f-item").addEventListener("input",function(e){fields.item=e.target.value;onFieldsChanged();});
+  $("f-note").addEventListener("input",function(e){fields.note=e.target.value;onFieldsChanged();});
+  /* Batch rule: editing date/address applies to the whole batch,
+     except photos the user pinned with "只改這張". */
+  $("f-date").addEventListener("change",function(e){
+    fields.date=e.target.value;
+    queue.forEach(function(q){if(!q.ownFields)q.date=fields.date;});
+    onFieldsChanged();
+    if(queue.length>1)notice("日期已套用到同批次 "+queue.length+" 張（只改這張的不受影響）。");
+  });
+  $("f-address").addEventListener("input",function(e){
+    fields.address=e.target.value;
+    queue.forEach(function(q){if(!q.ownFields)q.address=fields.address;});
+    onFieldsChanged();
+  });
+  $("f-scale").addEventListener("input",function(e){
+    options.scale=Number(e.target.value)/100;
+    $("scaleVal").textContent=e.target.value+"%";
+    onFieldsChanged();
+  });
+  bindSeg("dateFormatSeg",function(){return fields.dateFormat;},
+    function(v){fields.dateFormat=v;onFieldsChanged();});
+  bindSeg("posGrid",function(){return options.position;},
+    function(v){options.position=v;onFieldsChanged();});
+  bindSeg("styleSeg",function(){return options.style;},
+    function(v){options.style=v;onFieldsChanged();});
+}
+var previewTimer=null;
+function onFieldsChanged(){
+  saveSettingsSoon();
+  clearTimeout(previewTimer);
+  previewTimer=setTimeout(drawPreview,60);
+}
+
+/* ================= preview ================= */
+var previewBitmap=null,previewKey="";
+async function drawPreview(){
+  var canvas=$("previewCanvas"),ctx=canvas.getContext("2d");
+  var item=selectedItem();
+  if(!item){
+    previewBitmap=null;previewKey="";
+    canvas.width=1200;canvas.height=900;
+    drawDemoScene(ctx,1200,900);
+    drawBoard(ctx,1200,900,fields,options);
+    $("previewHint").textContent="範例預覽：選照片後會換成你的照片。";
+    return;
+  }
+  try{
+    if(previewKey!==item.key||!previewBitmap){
+      if(previewBitmap)previewBitmap.close();
+      previewBitmap=await withTimeout(loadBitmap(item.file,1280),30000,"預覽讀取逾時");
+      previewKey=item.key;
+    }
+    var s=fitSize(previewBitmap.width,previewBitmap.height,1280);
+    canvas.width=s.width;canvas.height=s.height;
+    ctx.drawImage(previewBitmap,0,0,s.width,s.height);
+    drawBoard(ctx,s.width,s.height,effectiveFields(item),options);
+    var idx=queue.indexOf(item)+1;
+    $("previewHint").textContent="第 "+idx+" 張／共 "+queue.length+" 張"+
+      (item.ownFields?"（這張已個別設定）":"")+
+      (item.lat!=null?"・已讀到照片定位":"");
+  }catch(e){
+    $("previewHint").textContent="這張預覽讀取失敗："+e.message;
+  }
+}
+function drawDemoScene(ctx,w,h){
+  var sky=ctx.createLinearGradient(0,0,0,h);
+  sky.addColorStop(0,"#b8c9d9");sky.addColorStop(0.62,"#dfe5ea");sky.addColorStop(0.63,"#9aa0a3");sky.addColorStop(1,"#7c8287");
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="#6b7280";
+  ctx.fillRect(w*0.08,h*0.30,w*0.30,h*0.33);
+  ctx.fillStyle="#8a9199";
+  ctx.fillRect(w*0.42,h*0.18,w*0.26,h*0.45);
+  ctx.fillStyle="#d7dde3";
+  for(var r=0;r<5;r++)for(var c=0;c<4;c++)
+    ctx.fillRect(w*0.45+c*w*0.055,h*0.23+r*h*0.075,w*0.035,h*0.045);
+  for(var r2=0;r2<3;r2++)for(var c2=0;c2<4;c2++)
+    ctx.fillRect(w*0.11+c2*w*0.065,h*0.35+r2*h*0.08,w*0.04,h*0.05);
+  ctx.strokeStyle="#4b5563";ctx.lineWidth=Math.max(4,w*0.006);
+  ctx.beginPath();
+  ctx.moveTo(w*0.80,h*0.63);ctx.lineTo(w*0.80,h*0.10);
+  ctx.lineTo(w*0.55,h*0.10);ctx.lineTo(w*0.80,h*0.22);
+  ctx.moveTo(w*0.80,h*0.10);ctx.lineTo(w*0.92,h*0.10);
+  ctx.moveTo(w*0.62,h*0.10);ctx.lineTo(w*0.62,h*0.30);
+  ctx.stroke();
+  ctx.fillStyle="#f5c518";ctx.fillRect(w*0.585,h*0.30,w*0.07,h*0.05);
+}
+
+/* ================= queue: add photos (dozens-safe, sequential) ================= */
+$("cameraInput").addEventListener("change",function(e){addFiles(e.target.files);e.target.value="";});
+$("albumInput").addEventListener("change",function(e){addFiles(e.target.files);e.target.value="";});
+async function addFiles(fileList){
+  if(!fileList||fileList.length===0)return;
+  var picked=Array.from(fileList).filter(function(f){return f.type.indexOf("image/")===0;});
+  if(picked.length===0){notice("沒有讀到圖片檔，請重新選擇照片。");return;}
+  var known=new Set(queue.map(function(q){return q.fingerprint;}));
+  var fresh=[],dup=0;
+  picked.forEach(function(f){
+    var fp=f.name+"|"+f.size+"|"+f.lastModified;
+    if(known.has(fp))dup++;
+    else{known.add(fp);fresh.push({file:f,fingerprint:fp});}
+  });
+  if(fresh.length===0){notice("這 "+dup+" 張都已經在清單裡，沒有重複加入。");return;}
+  var token=progressStart("讀取照片中",fresh.length);
+  var added=[],failed=0;
+  for(var i=0;i<fresh.length;i++){
+    if(opCancelled||token!==opToken)break;
+    var entry=fresh[i];
+    try{
+      var thumbBlob=await withTimeout(makeThumbnailBlob(entry.file),30000,"照片讀取逾時");
+      var exif=await readPhotoExif(entry.file);
+      added.push({
+        key:uid(),file:entry.file,fingerprint:entry.fingerprint,
+        thumbUrl:URL.createObjectURL(thumbBlob),
+        date:exif.date||fields.date||todayIso(),
+        address:null,lat:exif.latitude!=null?exif.latitude:null,
+        lng:exif.longitude!=null?exif.longitude:null,
+        ownFields:null,error:""
+      });
+    }catch(e){failed++;}
+    progressUpdate("讀取照片中",i+1,fresh.length);
+    await sleep(0);
+  }
+  progressDone();
+  if(added.length===0){notice("照片讀取失敗，請換一張試試。");return;}
+  var firstNew=added[0];
+  queue=queue.concat(added);
+  if(!queue.find(function(q){return q.key===selectedKey;}))selectedKey=firstNew.key;
+  /* Adopt the first photo's capture date as the batch date when the
+     queue was empty, matching the online version's behaviour. */
+  if(queue.length===added.length&&firstNew.date){
+    fields.date=firstNew.date;$("f-date").value=fields.date;
+  }
+  renderQueue();drawPreview();
+  var msgs=["已加入 "+added.length+" 張"];
+  if(dup)msgs.push("略過重複 "+dup+" 張");
+  if(failed)msgs.push(failed+" 張讀取失敗");
+  if(opCancelled)msgs.push("（已取消，之後的沒加入）");
+  notice(msgs.join("，")+"。");
+  resolveQueueAddresses(added);
+}
+/* Group GPS by ~110m so a 30-photo site batch is one address lookup. */
+var geocodeChain=Promise.resolve();
+function resolveQueueAddresses(items){
+  var run=async function(){
+    var groups=new Map();
+    items.forEach(function(q){
+      if(q.lat==null)return;
+      var key=q.lat.toFixed(3)+","+q.lng.toFixed(3);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(q);
+    });
+    var calls=0;
+    for(var entry of groups){
+      var group=entry[1],first=group[0];
+      var cached=geocodeCache.get(entry[0]);
+      var address=cached!==undefined?cached:null;
+      if(address===null&&navigator.onLine){
+        if(calls>0)await sleep(1100);
+        calls++;
+        address=await reverseGeocode(first.lat,first.lng);
+      }
+      group.forEach(function(q){
+        if(q.ownFields)return;
+        if(q.address!=null&&q.address!==""&&q.address.indexOf("GPS ")!==0)return;
+        q.address=address||("GPS "+formatCoordinates(q.lat,q.lng));
+      });
+      var sel=selectedItem();
+      if(sel&&group.indexOf(sel)>=0){
+        var manual=fields.address!==""&&fields.address!==autoAddress;
+        if(!manual){
+          var finalAddress=address||("GPS "+formatCoordinates(first.lat,first.lng));
+          autoAddress=finalAddress;fields.address=finalAddress;
+          $("f-address").value=finalAddress;
+          $("addressHint").textContent=address
+            ?"已依照片定位自動填入，不對可直接修改。"
+            :(navigator.onLine?"照片有定位但查不到地址，已先填座標，可改成地址。"
+                               :"離線中，先填座標；連網後到相簿補查地址。");
+          saveSettingsSoon();
+        }
+      }
+      drawPreview();
+    }
+  };
+  geocodeChain=geocodeChain.then(run,run);
+  return geocodeChain;
+}
+function renderQueue(){
+  var area=$("queueArea"),grid=$("queueGrid");
+  area.classList.toggle("hidden",queue.length===0);
+  $("queueEmpty").classList.toggle("hidden",queue.length>0);
+  $("queueCount").textContent="待處理 "+queue.length+" 張";
+  grid.innerHTML=queue.map(function(q,i){
+    return '<button type="button" class="thumb'+(q.key===selectedKey?" sel":"")+
+      '" data-key="'+q.key+'" aria-label="預覽第 '+(i+1)+' 張照片">'+
+      '<img src="'+q.thumbUrl+'" alt="" /><span class="num">'+(i+1)+"</span>"+
+      (q.ownFields?'<span class="tag">只改這張</span>':"")+
+      (q.error?'<span class="err">'+esc(q.error)+"</span>":"")+"</button>";
+  }).join("");
+  grid.querySelectorAll(".thumb").forEach(function(b){
+    b.addEventListener("click",function(){
+      selectedKey=b.dataset.key;renderQueue();drawPreview();
+    });
+  });
+}
+$("clearQueueBtn").addEventListener("click",function(){
+  queue.forEach(function(q){URL.revokeObjectURL(q.thumbUrl);});
+  queue=[];selectedKey="";renderQueue();drawPreview();
+});
+$("removeSelBtn").addEventListener("click",function(){
+  var item=selectedItem();if(!item)return;
+  URL.revokeObjectURL(item.thumbUrl);
+  queue=queue.filter(function(q){return q.key!==item.key;});
+  selectedKey=queue.length?queue[0].key:"";
+  renderQueue();drawPreview();
+});
+$("demoBtn").addEventListener("click",async function(){
+  var canvas=makeCanvas(1600,1200);
+  drawDemoScene(canvas.getContext("2d"),1600,1200);
+  var blob=await canvasToJpegBlob(canvas,0.9);
+  var file=new File([blob],"範例施工照.jpg",{type:"image/jpeg",lastModified:Date.now()});
+  addFiles([file]);
+});
+$("locateBtn").addEventListener("click",function(){
+  if(!("geolocation" in navigator)){notice("這台裝置不支援定位，請手動輸入地址。");return;}
+  $("locateBtn").disabled=true;$("locateBtn").textContent="定位中…";
+  navigator.geolocation.getCurrentPosition(async function(pos){
+    var lat=pos.coords.latitude,lng=pos.coords.longitude;
+    var address=await reverseGeocode(lat,lng);
+    var finalAddress=address||("GPS "+formatCoordinates(lat,lng));
+    autoAddress=finalAddress;fields.address=finalAddress;
+    $("f-address").value=finalAddress;
+    queue.forEach(function(q){
+      if(q.ownFields)return;
+      q.address=finalAddress;
+      if(q.lat==null){q.lat=lat;q.lng=lng;}
+    });
+    $("addressHint").textContent=address?"已用目前定位填入地址。":
+      "目前定位查不到地址，已先填座標，可改成地址。";
+    $("locateBtn").disabled=false;$("locateBtn").textContent="用目前定位";
+    onFieldsChanged();
+  },function(){
+    $("locateBtn").disabled=false;$("locateBtn").textContent="用目前定位";
+    notice("定位失敗或未授權，請確認定位權限，或手動輸入地址。");
+  },{enableHighAccuracy:true,timeout:15000});
+});
+</script>
+<script>
+"use strict";
+/* ================= burn queue -> album (+ optional sequential download) ================= */
+var burning=false;
+/* Burn one queue item. Encodes sequentially (parallel canvas.toBlob calls
+   return null under memory pressure on Android Chrome) and retries once
+   at a smaller size before giving up. Storage problems never reach here:
+   dbAddPhoto falls back to memory. */
+async function burnOnePhoto(item,batchId,index){
+  var f=effectiveFields(item);
+  var attempts=[
+    {maxEdge:WORKING_MAX_EDGE,originalQ:0.88,burnedQ:0.9},
+    {maxEdge:1280,originalQ:0.8,burnedQ:0.84}
+  ];
+  var lastError=null;
+  for(var a=0;a<attempts.length;a++){
+    var attempt=attempts[a],rendered=null;
+    try{
+      var bitmap=await withTimeout(loadBitmap(item.file,attempt.maxEdge),
+        60000,"照片讀取逾時");
+      try{rendered=renderPhoto(bitmap,f,options);}
+      finally{bitmap.close();}
+      var originalBlob=await canvasToJpegBlob(rendered.original,attempt.originalQ);
+      var burnedBlob=await canvasToJpegBlob(rendered.burned,attempt.burnedQ);
+      var thumbBlob=await canvasToJpegBlob(rendered.thumb,0.72);
+      var photo={
+        batchId:batchId,
+        project:f.project,date:f.date,dateFormat:f.dateFormat,address:f.address,
+        location:f.location,item:f.item,note:f.note,
+        position:options.position,style:options.style,scale:options.scale,
+        lat:item.lat,lng:item.lng,width:rendered.width,height:rendered.height,
+        originalBlob:originalBlob,burnedBlob:burnedBlob,thumbBlob:thumbBlob,
+        createdAt:Date.now()+index
+      };
+      photo.id=await dbAddPhoto(photo);
+      return photo;
+    }catch(e){
+      lastError=e;
+    }finally{
+      if(rendered){
+        [rendered.original,rendered.burned,rendered.thumb].forEach(function(c){
+          c.width=0;c.height=0;
+        });
+      }
+    }
+    await sleep(150);
+  }
+  throw lastError instanceof Error?lastError:new Error("燒錄失敗");
+}
+async function burnQueue(downloadAfter){
+  if(burning)return;
+  if(queue.length===0){notice("先拍照或選照片，再燒錄。");return;}
+  burning=true;
+  $("burnDownloadBtn").disabled=true;$("burnSaveBtn").disabled=true;
+  try{
+    /* Let any in-flight address lookup land before stamping. */
+    await Promise.race([geocodeChain,sleep(6000)]);
+    var items=queue.slice();
+    var batchId="b"+uid();
+    var token=progressStart("燒錄並儲存中",items.length);
+    var doneKeys=new Set(),saved=[],failed=0,firstError="";
+    /* Free the preview bitmap first: on phones, holding it plus two
+       full-size canvases is enough to make canvas encoding fail. */
+    if(previewBitmap){previewBitmap.close();previewBitmap=null;previewKey="";}
+    for(var i=0;i<items.length;i++){
+      if(opCancelled||token!==opToken)break;
+      var item=items[i];
+      try{
+        var photo=await burnOnePhoto(item,batchId,i);
+        saved.push(photo);
+        doneKeys.add(item.key);
+        item.error="";
+      }catch(e){
+        failed++;
+        var reason=(e&&e.message)?e.message:"未知錯誤";
+        if(!firstError)firstError=reason;
+        item.error="燒錄失敗："+reason;
+      }
+      progressUpdate("燒錄並儲存中",i+1,items.length);
+      await sleep(0);
+    }
+    progressDone();
+    queue.forEach(function(q){if(doneKeys.has(q.key))URL.revokeObjectURL(q.thumbUrl);});
+    queue=queue.filter(function(q){return !doneKeys.has(q.key);});
+    selectedKey=queue.length?queue[0].key:"";
+    renderQueue();drawPreview();
+    await reloadPhotos();
+    /* Newly burned photos join the sheet selection in burn order. */
+    saved.forEach(function(ph){
+      if(sheetOrder.indexOf(ph.id)<0)sheetOrder.push(ph.id);
+    });
+    if(saved.length===0){
+      notice(opCancelled?"已取消，沒有照片存入相簿。"
+        :"燒錄失敗（"+(firstError||"未知錯誤")+"），照片還留在清單裡，可再試一次。");
+      return;
+    }
+    var msg="已燒錄 "+saved.length+" 張存入本機相簿";
+    if(storageMode==="memory")
+      msg+="（注意："+(storageWarning||"此開啟方式無法長期儲存")+
+        "，相簿只能暫存，關閉頁面就消失，請馬上下載成品或產生黏貼表 Excel）";
+    if(failed)msg+="，"+failed+" 張失敗留在清單（"+firstError+"）";
+    if(opCancelled)msg+="（中途取消）";
+    /* No scroll when the download center is about to open on top. */
+    notice(msg+"。",downloadAfter);
+    if(downloadAfter){
+      await downloadPhotosSequential(saved);
+    }else{
+      openBatchId=batchId;
+      albumSelected=new Set(saved.map(function(p){return p.id;}));
+      switchTab("album");
+    }
+  }finally{
+    burning=false;
+    $("burnDownloadBtn").disabled=false;$("burnSaveBtn").disabled=false;
+  }
+}
+$("burnDownloadBtn").addEventListener("click",function(){burnQueue(true);});
+$("burnSaveBtn").addEventListener("click",function(){burnQueue(false);});
+
+/* Download center. Browsers (especially an installed PWA) silently block
+   programmatic multi-file downloads and show no notification, so an
+   auto-download loop only *looks* like it worked. Instead, present the
+   finished files and let the user pick a visible destination with a fresh
+   tap: share/save-to-device (phone), a chosen folder (desktop Chrome),
+   sequential auto-download, or one real download link per file. */
+var dlFiles=[]; /* {blob,name,url,file} */
+function dlStatus(msg){$("dlStatus").textContent=msg;}
+function revokeDlUrlsLater(urls){
+  setTimeout(function(){urls.forEach(function(u){URL.revokeObjectURL(u);});},60000);
+}
+function closeDownloadCenter(){
+  $("downloadModal").classList.remove("show");
+  revokeDlUrlsLater(dlFiles.map(function(f){return f.url;}));
+  dlFiles=[];
+}
+function presentDownloadCenter(files,title){
+  revokeDlUrlsLater(dlFiles.map(function(f){return f.url;}));
+  dlFiles=files.map(function(f){
+    return{blob:f.blob,name:f.name,url:URL.createObjectURL(f.blob),
+      file:new File([f.blob],f.name,
+        {type:f.blob.type||"application/octet-stream",lastModified:Date.now()})};
+  });
+  var totalBytes=dlFiles.reduce(function(s,f){return s+f.blob.size;},0);
+  $("downloadTitle").textContent=title||"下載成品";
+  $("downloadSummary").textContent="共 "+dlFiles.length+" 個檔案，合計約 "+
+    (totalBytes/1048576).toFixed(1)+" MB。選一種方式儲存，存到哪裡由你決定：";
+  $("dlList").innerHTML=dlFiles.map(function(f,i){
+    return '<div class="dlrow"><span class="dlname">'+esc(f.name)+
+      "<br><small>"+(f.blob.size/1048576).toFixed(2)+' MB</small></span>'+
+      '<a class="btn small" data-dlrow="'+i+'" href="'+f.url+'" download="'+
+      esc(f.name)+'">'+(/\.(html|pdf|xlsx)$/i.test(f.name)?"下載這個檔案":"下載這張")+"</a></div>";
+  }).join("");
+  $("dlList").querySelectorAll("[data-dlrow]").forEach(function(a){
+    a.addEventListener("click",function(){
+      a.textContent="已點，存好了";
+      dlStatus("已送出「"+dlFiles[Number(a.dataset.dlrow)].name+
+        "」。到瀏覽器「下載內容」或「下載」資料夾確認；其餘檔案繼續逐張點。");
+    });
+  });
+  var shareFiles=dlFiles.map(function(f){return f.file;});
+  var canShare=false;
+  try{canShare=!!(navigator.canShare&&navigator.canShare({files:shareFiles}));}
+  catch(e){canShare=false;}
+  $("dlShareBtn").classList.toggle("hidden",!canShare);
+  $("dlShareBtn").textContent="儲存到手機／分享全部（"+dlFiles.length+" 個）";
+  /* Chrome blocks the file/folder pickers inside a cross-origin frame
+     (they throw immediately), so don't offer buttons that cannot work. */
+  var pickerBlocked=false;
+  if(window.self!==window.top){
+    try{if(!window.top.document)pickerBlocked=true;}catch(e){pickerBlocked=true;}
+  }
+  /* One file (offline HTML, Excel): the save picker is the reliable route —
+     unlike the folder picker it may save straight onto the Desktop. */
+  var canSaveFile=!pickerBlocked&&dlFiles.length===1&&
+    typeof window.showSaveFilePicker==="function";
+  $("dlSaveBtn").classList.toggle("hidden",!canSaveFile);
+  var canPickFolder=!pickerBlocked&&dlFiles.length>1&&
+    typeof window.showDirectoryPicker==="function";
+  $("dlDirBtn").classList.toggle("hidden",!canPickFolder);
+  $("dlDirBtn").textContent="選擇資料夾，全部存進去（"+dlFiles.length+" 個）";
+  /* Desktop Chrome: picker is the clearest destination, make it primary
+     and demote share; on phones share/save is primary. With no picker
+     and no share, direct download is primary. */
+  var hasPicker=canSaveFile||canPickFolder;
+  $("dlShareBtn").classList.toggle("primary",!hasPicker);
+  $("dlShareBtn").classList.toggle("dark",hasPicker);
+  $("dlAutoBtn").classList.toggle("primary",!hasPicker&&!canShare);
+  $("dlAutoBtn").classList.toggle("dark",hasPicker||canShare);
+  $("dlAutoBtn").textContent=dlFiles.length===1
+    ?"直接下載到「下載」資料夾"
+    :"自動逐張下載到「下載」資料夾（"+dlFiles.length+" 個）";
+  dlStatus(canSaveFile
+    ?"建議按「選擇儲存位置」，存桌面或「下載」資料夾都可以；若失敗會自動改直接下載，不會讓你白按。"
+    :(canPickFolder
+      ?"建議按「選擇資料夾」。注意：不要直接選「桌面／下載／文件」本身，Chrome 會擋；請選裡面的子資料夾，或新建一個資料夾再選它。"
+      :(canShare
+        ?"建議按「儲存到手機」，選「儲存到檔案」挑資料夾，或選 Google 相簿／LINE 直接傳出去。"
+        :"按「直接下載」，或逐張點下面檔名下載。")));
+  $("downloadModal").classList.add("show");
+  $("downloadModal").scrollTop=0;
+  /* A smooth scrollIntoView from the preceding notice can drag the
+     modal to its bottom; settle back at the top once it finishes. */
+  setTimeout(function(){
+    if($("downloadModal").classList.contains("show"))
+      $("downloadModal").scrollTop=0;
+  },450);
+}
+$("dlClose").addEventListener("click",closeDownloadCenter);
+$("dlShareBtn").addEventListener("click",async function(){
+  if(dlFiles.length===0)return;
+  try{
+    await navigator.share({files:dlFiles.map(function(f){return f.file;}),
+      title:$("downloadTitle").textContent});
+    dlStatus("已送出 "+dlFiles.length+" 個檔案，到你剛才選的位置（檔案／相簿／LINE 等）查看。");
+  }catch(e){
+    dlStatus(e&&e.name==="AbortError"
+      ?"你取消了儲存，檔案還在這裡，選好方式再按一次。"
+      :"這台裝置不給用分享儲存，改按「自動逐張下載」或逐張點檔名。");
+  }
+});
+$("dlSaveBtn").addEventListener("click",async function(){
+  if(dlFiles.length!==1)return;
+  var f=dlFiles[0];
+  try{
+    var handle=await window.showSaveFilePicker({suggestedName:f.name});
+    var writable=await handle.createWritable();
+    await writable.write(f.blob);
+    await writable.close();
+    dlStatus("完成：「"+handle.name+"」已存到你剛才選的位置，打開那裡就看得到。");
+  }catch(e){
+    if(e&&e.name==="AbortError"){
+      dlStatus("你取消了儲存，檔案還在這裡。選好位置再按一次，或按「直接下載到「下載」資料夾」。");
+    }else{
+      /* Never leave the user empty-handed: fall back to a plain download
+         in the same tap, so the file still lands in Downloads. */
+      downloadBlob(f.blob,f.name);
+      dlStatus("選擇儲存位置失敗（"+((e&&e.name)||"未知錯誤")+
+        "），已自動改直接下載「"+f.name+"」到「下載」資料夾。按 Ctrl+J 確認，找不到再點下面檔名下載一次。");
+    }
+  }
+});
+$("dlDirBtn").addEventListener("click",async function(){
+  if(dlFiles.length===0)return;
+  var dir;
+  try{dir=await window.showDirectoryPicker({mode:"readwrite"});}
+  catch(e){
+    dlStatus(e&&e.name==="AbortError"
+      ?"你取消了選資料夾，檔案還在這裡。若剛才是選「桌面／下載／文件」被 Chrome 擋住，請改選裡面的子資料夾（或新建一個資料夾再選它），或按「自動逐張下載」。"
+      :"選資料夾失敗（"+((e&&e.name)||"未知錯誤")+
+        "）。請改選子資料夾（不要直接選桌面／下載／文件本身），或按「自動逐張下載」／逐張點檔名。");
+    return;
+  }
+  $("dlDirBtn").disabled=true;
+  var saved=0;
+  try{
+    for(var i=0;i<dlFiles.length;i++){
+      dlStatus("儲存中 "+(i+1)+"／"+dlFiles.length+"："+dlFiles[i].name);
+      var handle=await dir.getFileHandle(dlFiles[i].name,{create:true});
+      var writable=await handle.createWritable();
+      await writable.write(dlFiles[i].blob);
+      await writable.close();
+      saved++;
+    }
+    dlStatus("完成："+saved+" 個檔案已存進「"+dir.name+"」資料夾，打開那個資料夾就看得到。");
+  }catch(e){
+    dlStatus("存到一半失敗（已存 "+saved+" 個到「"+dir.name+
+      "」）。剩下的改逐張點檔名下載。");
+  }finally{$("dlDirBtn").disabled=false;}
+});
+$("dlAutoBtn").addEventListener("click",async function(){
+  if(dlFiles.length===0)return;
+  var files=dlFiles.slice();
+  $("dlAutoBtn").disabled=true;
+  for(var i=0;i<files.length;i++){
+    downloadBlob(files[i].blob,files[i].name);
+    dlStatus("已送出 "+(i+1)+"／"+files.length+" 給瀏覽器下載："+files[i].name+
+      "。若跳出「允許下載多個檔案」，請按允許。");
+    await sleep(650);
+  }
+  $("dlAutoBtn").disabled=false;
+  dlStatus("已把 "+files.length+" 個檔案送給瀏覽器下載。到「下載內容」（手機 ⋮ 選單／電腦 Ctrl+J）"+
+    "或「下載」資料夾確認檔名都在；若有缺，代表瀏覽器擋了自動多檔下載，"+
+    "改用「儲存到手機／選擇儲存位置／選擇資料夾」或逐張點檔名補齊。");
+});
+/* Photos -> download center (numbered JPGs, no ZIP, per user preference). */
+function downloadPhotosSequential(list){
+  if(list.length===0){notice("沒有選取要下載的照片。");return;}
+  presentDownloadCenter(list.map(function(p,i){
+    return{blob:p.burnedBlob,name:list.length>1
+      ? String(i+1).padStart(3,"0")+"_"+photoFilename(p)
+      : photoFilename(p)};
+  }),"下載照片（"+list.length+" 張 JPG）");
+}
+
+/* ================= album ================= */
+async function reloadPhotos(){
+  photos=await dbAllPhotos();
+  var alive=new Set(photos.map(function(p){return p.id;}));
+  photoUrls.forEach(function(urls,id){
+    if(!alive.has(id)){URL.revokeObjectURL(urls.thumb);URL.revokeObjectURL(urls.burned);photoUrls.delete(id);}
+  });
+  photos.forEach(function(p){
+    if(!photoUrls.has(p.id)){
+      photoUrls.set(p.id,{
+        thumb:URL.createObjectURL(p.thumbBlob||p.burnedBlob),
+        burned:URL.createObjectURL(p.burnedBlob)
+      });
+    }
+  });
+  $("albumTabBtn").textContent="相簿"+(photos.length?"（"+photos.length+"）":"");
+  refreshProjectFilters();
+  var usageEl=$("albumUsage");
+  if(usageEl){
+    var bytes=photos.reduce(function(sum,ph){
+      return sum+(ph.originalBlob?ph.originalBlob.size:0)+
+        (ph.burnedBlob?ph.burnedBlob.size:0)+
+        (ph.thumbBlob?ph.thumbBlob.size:0);
+    },0);
+    usageEl.textContent=photos.length===0?""
+      :"相簿共 "+photos.length+" 張，約占 "+(bytes/1048576).toFixed(1)+
+       " MB（每張存原圖＋燒錄圖）。沒有張數上限，上限是瀏覽器儲存空間；"+
+       (storageMode==="memory"
+         ?"目前是暫存模式（"+(storageWarning||"無法長期儲存")+
+          "），關閉頁面就消失，請先下載成品或產生 Excel。"
+         :"下載確認後整批刪除，就能釋放空間繼續用。");
+  }
+}
+function projectNames(){
+  var names=[];
+  photos.forEach(function(p){
+    var n=(p.project||"").trim();
+    if(n&&names.indexOf(n)<0)names.push(n);
+  });
+  return names.sort();
+}
+function refreshProjectFilters(){
+  [["albumFilter",photos.length],["sheetFilter",photos.length]].forEach(function(pair){
+    var sel=$(pair[0]),current=sel.value;
+    sel.innerHTML='<option value="">全部工程（'+pair[1]+' 張）</option>'+
+      projectNames().map(function(n){
+        return '<option value="'+esc(n)+'">'+esc(n)+"</option>";
+      }).join("");
+    sel.value=projectNames().indexOf(current)>=0?current:"";
+  });
+}
+function groupBatches(list){
+  var map=new Map();
+  list.forEach(function(p){
+    var key=p.batchId||("single-"+p.id);
+    if(!map.has(key))map.set(key,[]);
+    map.get(key).push(p);
+  });
+  var batches=Array.from(map.entries()).map(function(entry){
+    var ps=entry[1].slice().sort(function(a,b){return a.id-b.id;});
+    return{id:entry[0],photos:ps,project:ps[0].project||"",
+      date:ps[0].date||"",item:ps[0].item||"",createdAt:ps[0].createdAt||0};
+  });
+  batches.sort(function(a,b){return b.createdAt-a.createdAt;});
+  return batches;
+}
+$("albumFilter").addEventListener("change",renderAlbum);
+function renderAlbum(){
+  var filter=$("albumFilter").value;
+  var list=filter?photos.filter(function(p){return (p.project||"").trim()===filter;}):photos;
+  var box=$("albumList");
+  if(photos.length===0){
+    box.innerHTML='<div class="card empty"><div class="big">相簿還是空的</div>'+
+      "到「製作」拍照片、燒錄存入，這裡就會依批次出現。</div>";
+    return;
+  }
+  if(list.length===0){
+    box.innerHTML='<div class="card empty"><div class="big">這個工程沒有照片</div>換個篩選看看。</div>';
+    return;
+  }
+  var batches=groupBatches(list);
+  box.innerHTML=batches.map(function(batch){
+    var first=batch.photos[0];
+    var head='<div class="card"><button type="button" class="batchhead" data-open="'+esc(batch.id)+'" '+
+      'aria-label="開啟批次相簿 '+esc(batch.project||"未填工程")+"，共 "+batch.photos.length+' 張">'+
+      '<img src="'+photoUrls.get(first.id).thumb+'" alt="" />'+
+      "<span style='flex:1'><b>"+esc(batch.project||"（未填工程）")+"</b><br>"+
+      '<span class="dim small">'+esc(formatDate(batch.date,first.dateFormat))+
+      (batch.item?"・"+esc(batch.item):"")+"・共 "+batch.photos.length+" 張</span></span>"+
+      "<b>"+(openBatchId===batch.id?"收合":"打開")+"</b></button>";
+    if(openBatchId!==batch.id)return head+"</div>";
+    var selectedCount=batch.photos.filter(function(p){return albumSelected.has(p.id);}).length;
+    var body='<div class="toolbar">'+
+      '<label style="display:flex;align-items:center;gap:8px;font-weight:800;min-height:40px;cursor:pointer">'+
+      '<input type="checkbox" data-selectall="'+esc(batch.id)+'" '+
+      (selectedCount===batch.photos.length?"checked":"")+' />全選這一整批</label>'+
+      '<span class="spacer"></span><b>已選 '+selectedCount+" 張</b></div>"+
+      '<div class="toolbar">'+
+      '<button class="btn primary small" data-dlbatch="'+esc(batch.id)+'" type="button">下載所選（逐張 JPG）</button>'+
+      '<button class="btn small" data-batchdate="'+esc(batch.id)+'" type="button">整批改日期</button>'+
+      '<button class="btn danger small" data-delbatch="'+esc(batch.id)+'" type="button">刪除整批</button></div>'+
+      '<div class="hidden" data-datepanel="'+esc(batch.id)+'">'+
+      '<div class="two"><div class="field"><label class="fl">新的施工日期（整批套用）</label>'+
+      '<input type="date" data-newdate="'+esc(batch.id)+'" value="'+esc(batch.date)+'" /></div>'+
+      '<div class="field"><span class="fl">日期格式</span><div class="seg" data-newfmt="'+esc(batch.id)+'">'+
+      '<button type="button" data-v="roc" aria-pressed="'+(first.dateFormat==="roc")+'">民國</button>'+
+      '<button type="button" data-v="western" aria-pressed="'+(first.dateFormat==="western")+'">西元</button>'+
+      "</div></div></div>"+
+      '<button class="btn dark small" data-applydate="'+esc(batch.id)+'" type="button">套用到整批並重新燒錄</button></div>'+
+      '<p class="dim small">點照片可只改那一張。</p>'+
+      '<div class="photogrid">'+
+      batch.photos.map(function(p,i){
+        return '<div class="photocell">'+
+          '<button type="button" class="imgbtn" data-edit="'+p.id+'" aria-label="點開修正第 '+(i+1)+' 張照片（只改這張）">'+
+          '<img src="'+photoUrls.get(p.id).thumb+'" alt="" loading="lazy" /></button>'+
+          '<div class="meta">'+(i+1)+"・"+esc(formatDate(p.date,p.dateFormat))+"<br>"+
+          esc(p.location||p.item||"")+"</div>"+
+          '<label class="chk"><input type="checkbox" data-check="'+p.id+'" '+
+          (albumSelected.has(p.id)?"checked":"")+' />下載</label>'+
+          '<div style="padding:0 8px 8px;display:flex;gap:6px">'+
+          '<button class="btn small" style="flex:1" data-dlone="'+p.id+'" type="button">下載</button>'+
+          '<button class="btn danger small" style="flex:1" data-delone="'+p.id+'" type="button">刪除</button>'+
+          "</div></div>";
+      }).join("")+"</div>";
+    return head+body+"</div>";
+  }).join("");
+  bindAlbumEvents(box,batches);
+}
+function findPhoto(id){return photos.find(function(p){return p.id===id;});}
+function bindAlbumEvents(box,batches){
+  box.querySelectorAll("[data-open]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var id=b.dataset.open;
+      if(openBatchId===id){openBatchId="";}
+      else{
+        openBatchId=id;
+        var batch=batches.find(function(x){return x.id===id;});
+        albumSelected=new Set(batch.photos.map(function(p){return p.id;}));
+      }
+      renderAlbum();
+    });
+  });
+  box.querySelectorAll("[data-selectall]").forEach(function(cb){
+    cb.addEventListener("change",function(){
+      var batch=batches.find(function(x){return x.id===cb.dataset.selectall;});
+      batch.photos.forEach(function(p){
+        if(cb.checked)albumSelected.add(p.id);else albumSelected.delete(p.id);
+      });
+      renderAlbum();
+    });
+  });
+  box.querySelectorAll("[data-check]").forEach(function(cb){
+    cb.addEventListener("change",function(){
+      var id=Number(cb.dataset.check);
+      if(cb.checked)albumSelected.add(id);else albumSelected.delete(id);
+      renderAlbum();
+    });
+  });
+  box.querySelectorAll("[data-dlbatch]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var batch=batches.find(function(x){return x.id===b.dataset.dlbatch;});
+      downloadPhotosSequential(batch.photos.filter(function(p){return albumSelected.has(p.id);}));
+    });
+  });
+  box.querySelectorAll("[data-dlone]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var p=findPhoto(Number(b.dataset.dlone));
+      if(p)downloadPhotosSequential([p]);
+    });
+  });
+  box.querySelectorAll("[data-delone]").forEach(function(b){
+    b.addEventListener("click",async function(){
+      if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="確定刪除？";return;}
+      await dbDeletePhoto(Number(b.dataset.delone));
+      albumSelected.delete(Number(b.dataset.delone));
+      await reloadPhotos();renderAlbum();
+      notice("已刪除這張照片。");
+    });
+  });
+  box.querySelectorAll("[data-delbatch]").forEach(function(b){
+    b.addEventListener("click",async function(){
+      if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="確定刪除整批？";return;}
+      var batch=batches.find(function(x){return x.id===b.dataset.delbatch;});
+      for(var i=0;i<batch.photos.length;i++)await dbDeletePhoto(batch.photos[i].id);
+      openBatchId="";
+      await reloadPhotos();renderAlbum();
+      notice("已刪除整批 "+batch.photos.length+" 張，空間已釋放。");
+    });
+  });
+  box.querySelectorAll("[data-batchdate]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var panel=box.querySelector('[data-datepanel="'+CSS.escape(b.dataset.batchdate)+'"]');
+      if(panel)panel.classList.toggle("hidden");
+    });
+  });
+  box.querySelectorAll("[data-newfmt]").forEach(function(seg){
+    seg.querySelectorAll("button").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        seg.querySelectorAll("button").forEach(function(x){
+          x.setAttribute("aria-pressed",x===btn?"true":"false");
+        });
+      });
+    });
+  });
+  box.querySelectorAll("[data-applydate]").forEach(function(b){
+    b.addEventListener("click",async function(){
+      var batch=batches.find(function(x){return x.id===b.dataset.applydate;});
+      var dateInput=box.querySelector('[data-newdate="'+CSS.escape(b.dataset.applydate)+'"]');
+      var fmtBtn=box.querySelector('[data-newfmt="'+CSS.escape(b.dataset.applydate)+'"] button[aria-pressed="true"]');
+      if(!dateInput.value){notice("請先選日期。");return;}
+      await reburnPhotos(batch.photos,function(p){
+        p.date=dateInput.value;
+        if(fmtBtn)p.dateFormat=fmtBtn.dataset.v;
+      },"整批改日期、重新燒錄中");
+      notice("整批 "+batch.photos.length+" 張日期已更新並重新燒錄。");
+    });
+  });
+  box.querySelectorAll("[data-edit]").forEach(function(b){
+    b.addEventListener("click",function(){openPhotoEditor(findPhoto(Number(b.dataset.edit)));});
+  });
+}
+/* Re-burn stored photos from their originals after a fields change. */
+async function reburnPhotos(list,mutate,label){
+  var token=progressStart(label,list.length);
+  var failed=0;
+  for(var i=0;i<list.length;i++){
+    if(opCancelled||token!==opToken)break;
+    var p=list[i];
+    try{
+      mutate(p);
+      var bitmap=await withTimeout(loadBitmap(p.originalBlob),60000,"照片讀取逾時");
+      var rendered;
+      try{
+        rendered=renderPhoto(bitmap,p,
+          {position:p.position,style:p.style,scale:p.scale});
+      }finally{bitmap.close();}
+      p.burnedBlob=await canvasToJpegBlob(rendered.burned,0.92);
+      p.thumbBlob=await canvasToJpegBlob(rendered.thumb,0.72);
+      await dbPutPhoto(p);
+      var urls=photoUrls.get(p.id);
+      if(urls){URL.revokeObjectURL(urls.thumb);URL.revokeObjectURL(urls.burned);photoUrls.delete(p.id);}
+    }catch(e){failed++;}
+    progressUpdate(label,i+1,list.length);
+    await sleep(0);
+  }
+  progressDone();
+  await reloadPhotos();
+  renderAlbum();renderSheet();
+  if(failed)notice(failed+" 張重新燒錄失敗，其餘已更新。");
+}
+$("regeocodeBtn").addEventListener("click",async function(){
+  var pending=photos.filter(function(p){
+    return p.lat!=null&&(p.address||"").indexOf("GPS ")===0;
+  });
+  if(pending.length===0){notice("相簿裡沒有待補查地址的照片。");return;}
+  if(!navigator.onLine){notice("現在離線，無法查地址。有訊號時再按一次。");return;}
+  var groups=new Map();
+  pending.forEach(function(p){
+    var key=p.lat.toFixed(3)+","+p.lng.toFixed(3);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(p);
+  });
+  var updated=[];
+  var calls=0;
+  for(var entry of groups){
+    if(calls>0)await sleep(1100);
+    calls++;
+    var first=entry[1][0];
+    var address=await reverseGeocode(first.lat,first.lng);
+    if(address){
+      entry[1].forEach(function(p){p._newAddress=address;updated.push(p);});
+    }
+  }
+  if(updated.length===0){notice("查不到地址，照片先保留座標。");return;}
+  await reburnPhotos(updated,function(p){p.address=p._newAddress;delete p._newAddress;},
+    "補查地址、重新燒錄中");
+  notice("已把 "+updated.length+" 張的座標換成地址並重新燒錄。");
+});
+</script>
+<script>
+"use strict";
+/* ================= single-photo editor (queue item or album photo) ================= */
+var editTarget=null; /* {kind:'queue',item} | {kind:'album',photo} */
+var editFields=null,editBitmap=null;
+function editFormHtml(f){
+  return '<div class="field"><label class="fl" for="e-project">工程名稱</label>'+
+    '<input type="text" id="e-project" value="'+esc(f.project)+'" /></div>'+
+    '<div class="two"><div class="field"><label class="fl" for="e-date">施工日期</label>'+
+    '<input type="date" id="e-date" value="'+esc(f.date)+'" /></div>'+
+    '<div class="field"><span class="fl">日期格式</span><div class="seg" id="e-dateFormat">'+
+    '<button type="button" data-v="roc" aria-pressed="'+(f.dateFormat==="roc")+'">民國</button>'+
+    '<button type="button" data-v="western" aria-pressed="'+(f.dateFormat==="western")+'">西元</button>'+
+    "</div></div></div>"+
+    '<div class="field"><label class="fl" for="e-address">地址</label>'+
+    '<input type="text" id="e-address" value="'+esc(f.address)+'" /></div>'+
+    '<div class="two"><div class="field"><label class="fl" for="e-location">施工位置</label>'+
+    '<input type="text" id="e-location" value="'+esc(f.location)+'" /></div>'+
+    '<div class="field"><label class="fl" for="e-item">施工項目</label>'+
+    '<input type="text" id="e-item" value="'+esc(f.item)+'" /></div></div>'+
+    '<div class="field"><label class="fl" for="e-note">備註</label>'+
+    '<textarea id="e-note">'+esc(f.note)+"</textarea></div>";
+}
+function bindEditForm(){
+  [["e-project","project"],["e-address","address"],["e-location","location"],
+   ["e-item","item"],["e-note","note"]].forEach(function(pair){
+    $(pair[0]).addEventListener("input",function(e){
+      editFields[pair[1]]=e.target.value;drawEditPreview();
+    });
+  });
+  $("e-date").addEventListener("change",function(e){
+    editFields.date=e.target.value;drawEditPreview();
+  });
+  $("e-dateFormat").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){
+      editFields.dateFormat=b.dataset.v;
+      $("e-dateFormat").querySelectorAll("button").forEach(function(x){
+        x.setAttribute("aria-pressed",x===b?"true":"false");
+      });
+      drawEditPreview();
+    });
+  });
+}
+function drawEditPreview(){
+  if(!editBitmap||!editFields)return;
+  var canvas=$("editCanvas"),ctx=canvas.getContext("2d");
+  var s=fitSize(editBitmap.width,editBitmap.height,1280);
+  canvas.width=s.width;canvas.height=s.height;
+  ctx.drawImage(editBitmap,0,0,s.width,s.height);
+  var opts=editTarget&&editTarget.kind==="album"
+    ?{position:editTarget.photo.position,style:editTarget.photo.style,scale:editTarget.photo.scale}
+    :options;
+  drawBoard(ctx,s.width,s.height,editFields,opts);
+}
+async function openEditor(target,initialFields,sourceBlob,title,saveLabel,showReset){
+  editTarget=target;
+  editFields=Object.assign({},initialFields);
+  $("editTitle").textContent=title;
+  $("editSave").textContent=saveLabel;
+  $("editReset").classList.toggle("hidden",!showReset);
+  $("editForm").innerHTML=editFormHtml(editFields);
+  bindEditForm();
+  $("editModal").classList.add("show");
+  document.body.style.overflow="hidden";
+  try{
+    if(editBitmap)editBitmap.close();
+    editBitmap=await withTimeout(loadBitmap(sourceBlob,1280),30000,"預覽讀取逾時");
+    drawEditPreview();
+  }catch(e){notice("預覽讀取失敗："+e.message);}
+}
+function closeEditor(){
+  $("editModal").classList.remove("show");
+  document.body.style.overflow="";
+  if(editBitmap){editBitmap.close();editBitmap=null;}
+  editTarget=null;editFields=null;
+}
+$("editClose").addEventListener("click",closeEditor);
+$("editModal").addEventListener("click",function(e){
+  if(e.target===$("editModal"))closeEditor();
+});
+$("singleEditBtn").addEventListener("click",function(){
+  var item=selectedItem();
+  if(!item){notice("先選一張照片。");return;}
+  openEditor({kind:"queue",item:item},effectiveFields(item),item.file,
+    "只改這張照片","套用只改這張",!!item.ownFields);
+});
+function openPhotoEditor(photo){
+  if(!photo)return;
+  openEditor({kind:"album",photo:photo},photo,photo.originalBlob,
+    "只改這張照片","套用並重新燒錄",false);
+}
+$("editSave").addEventListener("click",async function(){
+  if(!editTarget)return;
+  if(editTarget.kind==="queue"){
+    editTarget.item.ownFields=Object.assign({},editFields);
+    closeEditor();renderQueue();drawPreview();
+    notice("這張已個別設定，整批改日期／地址不會蓋掉它。");
+  }else{
+    var photo=editTarget.photo;
+    var f=Object.assign({},editFields);
+    closeEditor();
+    await reburnPhotos([photo],function(p){
+      p.project=f.project;p.date=f.date;p.dateFormat=f.dateFormat;
+      p.address=f.address;p.location=f.location;p.item=f.item;p.note=f.note;
+    },"重新燒錄中");
+    notice("這張已更新並重新燒錄。");
+  }
+});
+$("editReset").addEventListener("click",function(){
+  if(editTarget&&editTarget.kind==="queue"){
+    editTarget.item.ownFields=null;
+    closeEditor();renderQueue();drawPreview();
+    notice("這張已恢復跟隨整批設定。");
+  }
+});
+
+/* ================= sheet (A4 10-cell Excel, template format) ================= */
+$("sheetFilter").addEventListener("change",renderSheet);
+bindSeg("sheetCaptionSeg",function(){return sheetCaptionMode;},
+  function(v){sheetCaptionMode=v;renderSheet();});
+$("sheetTitle").addEventListener("input",function(){
+  renderSheetPreview(orderedSheetPhotos());
+});
+function sheetList(){
+  var filter=$("sheetFilter").value;
+  var list=filter?photos.filter(function(p){return (p.project||"").trim()===filter;}):photos.slice();
+  return list.sort(function(a,b){return a.id-b.id;});
+}
+function orderedSheetPhotos(){
+  return sheetOrder.map(function(id){return findPhoto(id);})
+    .filter(function(p){return !!p;});
+}
+function captionFor(photo){
+  if(sheetCaptionMode==="blank")return "";
+  var parts=[(photo.location||"").trim(),(photo.item||"").trim()]
+    .filter(Boolean);
+  if(parts.length===0&&photo.note)parts=[photo.note.trim()];
+  return parts.join(" ");
+}
+function renderSheetPreview(ordered){
+  var title=$("sheetTitle").value.trim()||"工程照片黏貼表";
+  var projects=[];
+  ordered.forEach(function(p){
+    var n=(p.project||"").trim();
+    if(n&&projects.indexOf(n)<0)projects.push(n);
+  });
+  var subtitle=projects.length===1?projects[0]
+    :(projects.length>1?projects[0]+" 等 "+projects.length+" 個工程":"");
+  var cells="";
+  for(var i=0;i<10;i++){
+    var p=ordered[i];
+    cells+='<div class="a4cell"><div class="a4img">'+
+      (p?'<img src="'+photoUrls.get(p.id).thumb+'" alt="" />'
+        :'<span class="a4num">第 '+(i+1)+' 格（空）</span>')+
+      '</div><div class="a4cap">'+(p?esc(captionFor(p)):"")+"</div></div>";
+  }
+  $("sheetPreview").innerHTML='<div class="a4preview">'+
+    '<div class="a4head">'+esc(title)+"</div>"+
+    '<div class="a4head">'+esc(subtitle||"（工程名稱）")+"</div>"+
+    '<div class="a4grid">'+cells+"</div></div>";
+  var pageCount=Math.ceil(ordered.length/10);
+  $("sheetPreviewNote").textContent=ordered.length===0
+    ?"勾選照片後，這裡會照順序排第一頁給你確認。"
+    :"已選 "+ordered.length+" 張，Excel 共 "+pageCount+
+     " 頁（每頁 10 格，照黃色號碼順序左到右、上到下）。"+
+     "表頭第二列是工程名稱，說明欄文字都可以在 Excel 裡再改。";
+}
+function renderSheet(){
+  var list=sheetList();
+  var box=$("sheetGrid");
+  var valid=new Set(list.map(function(p){return p.id;}));
+  sheetOrder=sheetOrder.filter(function(id){return valid.has(id);});
+  sheetSelected=new Set(sheetOrder);
+  var ordered=orderedSheetPhotos();
+  $("sheetCount").textContent="已選 "+sheetOrder.length+" 張・共 "+
+    Math.ceil(sheetOrder.length/10)+" 頁";
+  renderSheetPreview(ordered);
+  if(photos.length===0){
+    box.innerHTML='<div class="card empty"><div class="big">還沒有照片可以做黏貼表</div>'+
+      "先到「製作」燒錄幾張存入相簿。</div>";
+    return;
+  }
+  if(list.length===0){
+    box.innerHTML='<div class="card empty"><div class="big">這個工程沒有照片</div>換個篩選看看。</div>';
+    return;
+  }
+  box.innerHTML='<div class="card"><div class="photogrid">'+list.map(function(p){
+    var pos=sheetOrder.indexOf(p.id);
+    return '<div class="photocell">'+
+      (pos>=0?'<span class="orderbadge">'+(pos+1)+"</span>":"")+
+      '<img src="'+photoUrls.get(p.id).thumb+'" alt="" loading="lazy" />'+
+      '<div class="meta">'+esc(p.project||"（未填工程）")+"<br>"+
+      esc(formatDate(p.date,p.dateFormat))+(p.item?"・"+esc(p.item):"")+"</div>"+
+      '<label class="chk"><input type="checkbox" data-sheetcheck="'+p.id+'" '+
+      (pos>=0?"checked":"")+' />放進黏貼表</label>'+
+      (pos>=0
+        ?'<div class="movebtns">'+
+         '<button class="btn small" type="button" data-move="-1" data-id="'+p.id+'" '+
+         (pos===0?"disabled":"")+' aria-label="把第 '+(pos+1)+' 張前移">← 前移</button>'+
+         '<button class="btn small" type="button" data-move="1" data-id="'+p.id+'" '+
+         (pos===sheetOrder.length-1?"disabled":"")+
+         ' aria-label="把第 '+(pos+1)+' 張後移">後移 →</button></div>'
+        :"")+
+      "</div>";
+  }).join("")+"</div></div>";
+  box.querySelectorAll("[data-sheetcheck]").forEach(function(cb){
+    cb.addEventListener("change",function(){
+      var id=Number(cb.dataset.sheetcheck);
+      if(cb.checked){if(sheetOrder.indexOf(id)<0)sheetOrder.push(id);}
+      else sheetOrder=sheetOrder.filter(function(x){return x!==id;});
+      renderSheet();
+    });
+  });
+  box.querySelectorAll("[data-move]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var id=Number(btn.dataset.id);
+      var at=sheetOrder.indexOf(id);
+      var to=at+Number(btn.dataset.move);
+      if(at<0||to<0||to>=sheetOrder.length)return;
+      sheetOrder[at]=sheetOrder[to];
+      sheetOrder[to]=id;
+      renderSheet();
+    });
+  });
+}
+$("sheetSelectAll").addEventListener("click",function(){
+  sheetOrder=sheetList().map(function(p){return p.id;});renderSheet();
+});
+$("sheetSelectNone").addEventListener("click",function(){
+  sheetOrder=[];renderSheet();
+});
+$("sheetSortDate").addEventListener("click",function(){
+  sheetOrder.sort(function(a,b){
+    var pa=findPhoto(a),pb=findPhoto(b);
+    if(!pa||!pb)return 0;
+    if(pa.date!==pb.date)return pa.date<pb.date?-1:1;
+    return pa.id-pb.id;
+  });
+  renderSheet();
+  notice("已照施工日期重新排序，黃色號碼就是新順序。");
+});
+$("sheetExcelBtn").addEventListener("click",async function(){
+  var list=orderedSheetPhotos();
+  if(list.length===0){notice("先勾選要放進黏貼表的照片。");return;}
+  var title=$("sheetTitle").value.trim()||"工程照片黏貼表";
+  var projects=[];
+  list.forEach(function(p){
+    var n=(p.project||"").trim();
+    if(n&&projects.indexOf(n)<0)projects.push(n);
+  });
+  var subtitle=projects.length===1?projects[0]
+    :(projects.length>1?projects[0]+" 等 "+projects.length+" 個工程":"");
+  var totalPages=Math.ceil(list.length/10);
+  var token=progressStart("產出黏貼表 Excel 中",list.length);
+  try{
+    var cells=[];
+    for(var i=0;i<list.length;i++){
+      if(opCancelled||token!==opToken)throw new Error("已取消");
+      var p=list[i];
+      /* Downscale a copy for the workbook: the printed cell is ~2.8in
+         wide, so 1440px stays sharp while keeping the file light.
+         Sequential decoding keeps phone memory flat for dozens. */
+      var bitmap=await withTimeout(loadBitmap(p.burnedBlob,1440),
+        60000,"照片讀取逾時");
+      var canvas=null;
+      try{
+        var s=fitSize(bitmap.width,bitmap.height,1440);
+        canvas=makeCanvas(s.width,s.height);
+        canvas.getContext("2d").drawImage(bitmap,0,0,s.width,s.height);
+        var blob=await canvasToJpegBlob(canvas,0.86);
+        cells.push({caption:captionFor(p),
+          bytes:new Uint8Array(await blob.arrayBuffer()),
+          width:s.width,height:s.height});
+      }finally{
+        bitmap.close();
+        if(canvas){canvas.width=0;canvas.height=0;}
+      }
+      progressUpdate("產出黏貼表 Excel 中",i+1,list.length);
+      await sleep(0);
+    }
+    var pages=[];
+    for(var pg=0;pg<totalPages;pg++){
+      pages.push({title:title,subtitle:subtitle,
+        cells:cells.slice(pg*10,pg*10+10)});
+    }
+    var xlsx=buildSheetXlsx(pages);
+    progressDone();
+    var project=(projects[0]||"施工照片").trim();
+    var filename=(project+"_"+title+"_"+todayIso()+".xlsx")
+      .replace(/[\\/:*?"<>|]/g,"-");
+    presentDownloadCenter([{blob:xlsx,name:filename}],"下載黏貼表 Excel");
+    notice("黏貼表 Excel 已產生（"+list.length+" 張、"+totalPages+
+      " 頁，每頁 10 格），在跳出的視窗選儲存方式。圖片、說明欄、表頭都可以在 Excel 裡再修改。");
+  }catch(e){
+    progressDone();
+    notice(e.message==="已取消"?"已取消產生黏貼表。"
+      :"黏貼表 Excel 產生失敗："+e.message);
+  }
+});
+
+/* ================= install / offline ================= */
+var deferredInstallPrompt=null;
+var swState="檢查中";
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault();
+  deferredInstallPrompt=e;
+});
+window.addEventListener("appinstalled",function(){
+  deferredInstallPrompt=null;
+  notice("已安裝到手機，之後從主畫面圖示開啟，離線也能用。");
+  refreshInstallInfo();
+});
+function isStandalone(){
+  return window.matchMedia("(display-mode: standalone)").matches||
+    window.navigator.standalone===true;
+}
+function isFileMode(){
+  return location.protocol==="file:"||location.protocol==="content:"||
+    location.protocol==="blob:";
+}
+function refreshNetStatus(){
+  var online=navigator.onLine;
+  $("netPill").classList.toggle("offline",!online);
+  $("netText").textContent=online?"連線中":"離線中・照樣可用";
+  $("modePill").textContent=isFileMode()?"離線單檔版"
+    :(isStandalone()?"已安裝・本機處理":"本機處理");
+}
+window.addEventListener("online",function(){refreshNetStatus();refreshInstallInfo();});
+window.addEventListener("offline",function(){refreshNetStatus();refreshInstallInfo();});
+async function refreshInstallInfo(){
+  refreshNetStatus();
+  $("kvNet").textContent=navigator.onLine?"連線中":"離線中（製作功能照常）";
+  $("kvMode").textContent=isFileMode()?"離線單檔版（存在手機檔案裡）"
+    :(isStandalone()?"已安裝到主畫面":"瀏覽器開啟中");
+  $("kvSw").textContent=swState;
+  var albumBytes=photos.reduce(function(sum,ph){
+    return sum+(ph.originalBlob?ph.originalBlob.size:0)+
+      (ph.burnedBlob?ph.burnedBlob.size:0);
+  },0);
+  $("kvAlbum").textContent=photos.length+" 張，約 "+
+    (albumBytes/1048576).toFixed(1)+" MB（沒有張數上限，上限是瀏覽器空間）"+
+    (storageMode==="memory"
+      ?"；目前暫存模式："+(storageWarning||"無法長期儲存")+
+       "，關閉後相簿會清空，請下載成品"
+      :"");
+  if(navigator.storage&&navigator.storage.estimate){
+    try{
+      var est=await navigator.storage.estimate();
+      if(est.quota){
+        $("kvStorage").textContent="已用約 "+(est.usage/1048576).toFixed(1)+
+          " MB／可用約 "+Math.round(est.quota/1048576)+" MB";
+      }
+    }catch(e){$("kvStorage").textContent="—";}
+  }else $("kvStorage").textContent="—";
+}
+async function handleInstall(){
+  if(isStandalone()){notice("已經安裝好了，從主畫面圖示開啟即可。");return;}
+  if(deferredInstallPrompt){
+    deferredInstallPrompt["prompt"]();
+    var choice=await deferredInstallPrompt.userChoice.catch(function(){return null;});
+    deferredInstallPrompt=null;
+    if(choice&&choice.outcome==="accepted")
+      notice("安裝中，完成後主畫面會出現「施工資訊板」。");
+    return;
+  }
+  switchTab("install");
+  notice(isFileMode()
+    ?"離線單檔版：在 Chrome 選單選「加入主畫面」建立捷徑。"
+    :"這個開啟方式沒有直接安裝按鈕：請照方法二用 Chrome 選單加入主畫面，或用方法一下載離線單檔版最穩。");
+}
+$("installBtn").addEventListener("click",handleInstall);
+$("installBtnTop").addEventListener("click",handleInstall);
+/* Build the offline single file at click time from a cleaned clone of the
+   live DOM, so every script block is included. (Capturing outerHTML from
+   an early script misses all later scripts — that produced a dead file.)
+   Dynamic UI state (queue/album blob URLs, notices, typed values) is
+   reset; the current board fields travel in a seed script placed right
+   after <body>, before the app scripts run. */
+function buildStandaloneHtml(seedJson){
+  var clone=document.documentElement.cloneNode(true);
+  function q(sel){return clone.querySelector(sel);}
+  function qa(sel){return Array.from(clone.querySelectorAll(sel));}
+  /* No sibling assets, no external/injected resources in the single file. */
+  qa('link[rel="manifest"],link[rel="apple-touch-icon"],script[src],' +
+     'link[href^="http"],link[href^="blob:"],img[src^="blob:"]')
+    .forEach(function(el){el.remove();});
+  /* Drop a previous seed (re-download from an offline copy) so the new
+     seed below is the only one that runs. */
+  qa("script").forEach(function(el){
+    if(el.textContent.trim().indexOf("window.__BOARD_SEED__=")===0)el.remove();
+  });
+  ["queueGrid","albumList","sheetGrid","sheetPreview","editForm","dlList"].forEach(function(id){
+    var el=q("#"+id);if(el)el.innerHTML="";
+  });
+  ["albumFilter","sheetFilter"].forEach(function(id){
+    var el=q("#"+id);if(el)el.innerHTML='<option value="">全部工程</option>';
+  });
+  var noticeEl=q("#notice");
+  if(noticeEl){noticeEl.textContent="";noticeEl.classList.remove("show");}
+  var progress=q("#progressBox");
+  if(progress)progress.classList.remove("show");
+  var queueArea=q("#queueArea");if(queueArea)queueArea.classList.add("hidden");
+  var queueEmpty=q("#queueEmpty");if(queueEmpty)queueEmpty.classList.remove("hidden");
+  qa(".modal").forEach(function(m){m.classList.remove("show");});
+  var dlStatusEl=q("#dlStatus");if(dlStatusEl)dlStatusEl.textContent="";
+  var dlSummary=q("#downloadSummary");if(dlSummary)dlSummary.textContent="";
+  if(clone.querySelector("body"))clone.querySelector("body").removeAttribute("style");
+  qa(".tabs button").forEach(function(b){
+    b.setAttribute("aria-selected",b.dataset.tab==="make"?"true":"false");
+  });
+  ["make","album","sheet","install"].forEach(function(t){
+    var el=q("#tab-"+t);if(el)el.classList.toggle("hidden",t!=="make");
+  });
+  qa("input,textarea,select").forEach(function(el){
+    el.removeAttribute("value");el.removeAttribute("checked");
+    if(el.tagName==="TEXTAREA")el.textContent="";
+  });
+  var sheetTitle=q("#sheetTitle");
+  if(sheetTitle)sheetTitle.setAttribute("value","工程照片黏貼表");
+  var sheetCount=q("#sheetCount");if(sheetCount)sheetCount.textContent="";
+  var sheetNote=q("#sheetPreviewNote");if(sheetNote)sheetNote.textContent="";
+  var albumUsage=q("#albumUsage");if(albumUsage)albumUsage.textContent="";
+  qa("#sheetCaptionSeg button").forEach(function(b){
+    b.setAttribute("aria-pressed",b.dataset.v==="auto"?"true":"false");
+  });
+  var scale=q("#f-scale");if(scale)scale.setAttribute("value","100");
+  var scaleVal=q("#scaleVal");if(scaleVal)scaleVal.textContent="100%";
+  qa("button[disabled]").forEach(function(b){b.removeAttribute("disabled");});
+  qa("[data-armed]").forEach(function(el){el.removeAttribute("data-armed");});
+  var albumTab=q("#albumTabBtn");if(albumTab)albumTab.textContent="相簿";
+  var hint=q("#previewHint");
+  if(hint)hint.textContent="範例預覽：選照片後會換成你的照片。";
+  var addrHint=q("#addressHint");if(addrHint)addrHint.textContent="";
+  ["kvNet","kvMode","kvAlbum","kvStorage"].forEach(function(id){
+    var el=q("#"+id);if(el)el.textContent="—";
+  });
+  var kvSw=q("#kvSw");if(kvSw)kvSw.textContent="檢查中";
+  qa("canvas.preview").forEach(function(c){
+    c.setAttribute("width","1200");c.setAttribute("height","900");
+  });
+  var html="<!doctype html>\n"+clone.outerHTML;
+  var seedScript="<script>window.__BOARD_SEED__="+seedJson+";<"+"/script>\n";
+  var bodyMatch=/<body[^>]*>/i.exec(html);
+  if(bodyMatch){
+    var at=bodyMatch.index+bodyMatch[0].length;
+    html=html.slice(0,at)+"\n"+seedScript+html.slice(at);
+  }
+  return html;
+}
+$("downloadStandaloneBtn").addEventListener("click",function(){
+  var seed=JSON.stringify({
+    project:fields.project,dateFormat:fields.dateFormat,address:fields.address,
+    location:fields.location,item:fields.item,note:fields.note,
+    position:options.position,style:options.style,scale:options.scale
+  }).replace(/</g,"\\u003c");
+  var html=buildStandaloneHtml(seed);
+  presentDownloadCenter(
+    [{blob:new Blob([html],{type:"text/html;charset=utf-8"}),
+      name:"施工照片資訊板-離線版.html"}],
+    "下載離線單檔版");
+  notice("離線單檔版已準備好，在跳出的視窗選儲存方式（舊檔請刪掉用這個）。存好後點開它並選 Chrome 開啟，沒網路也能完整使用；目前填的工程資訊已帶進去。");
+});
+$("clearAllBtn").addEventListener("click",async function(){
+  var btn=$("clearAllBtn");
+  if(btn.dataset.armed!=="1"){
+    btn.dataset.armed="1";
+    btn.textContent="確定刪除相簿全部 "+photos.length+" 張？再按一次";
+    setTimeout(function(){btn.dataset.armed="";btn.textContent="刪除本機相簿全部照片";},6000);
+    return;
+  }
+  btn.dataset.armed="";btn.textContent="刪除本機相簿全部照片";
+  await dbClearPhotos();
+  albumSelected.clear();sheetSelected.clear();sheetOrder=[];openBatchId="";
+  await reloadPhotos();renderAlbum();renderSheet();refreshInstallInfo();
+  notice("本機相簿已清空，空間已釋放。已儲存到手機／電腦的成品不受影響。");
+});
+async function registerServiceWorker(){
+  if(isFileMode()){swState="單檔版不需快取，檔案本身即離線可用";return;}
+  if(!("serviceWorker" in navigator)){swState="此瀏覽器不支援離線快取，請用方法一離線單檔版";return;}
+  /* The worker lives under assets/, so its widest legal scope is assets/
+     (registering it for the app root throws). The installed app therefore
+     starts at assets/offline.html — a synced copy of this page — which the
+     worker caches and serves with no network. Keep assets/offline.html in
+     sync with index.html (only manifest/icon paths differ). */
+  var inAssets=/\/assets\/[^/]*$/.test(location.pathname);
+  try{
+    var reg=await navigator.serviceWorker.register(inAssets?"sw.js":"assets/sw.js");
+    swState="已啟用（範圍 "+reg.scope+"），安裝後從主畫面開啟可離線";
+  }catch(e){
+    swState="此開啟方式無法啟用離線快取，請用方法一離線單檔版";
+  }
+  refreshInstallInfo();
+}
+
+/* ================= init ================= */
+(async function init(){
+  bindForm();
+  refreshNetStatus();
+  var seed=window.__BOARD_SEED__||null;
+  /* On-device settings win; the seed only fills a fresh offline copy. */
+  var saved=await dbGetSettings().catch(function(){return null;})||seed;
+  if(saved){
+    ["project","dateFormat","address","location","item","note"].forEach(function(k){
+      if(saved[k]!=null)fields[k]=saved[k];
+    });
+    if(saved.position)options.position=saved.position;
+    if(saved.style)options.style=saved.style;
+    if(saved.scale)options.scale=saved.scale;
+    if(fields.address)autoAddress=fields.address;
+  }
+  fields.date=todayIso();
+  syncFormFromState();
+  renderQueue();
+  drawPreview();
+  await reloadPhotos();
+  renderAlbum();
+  /* Default sheet selection: everything in the album, oldest first. */
+  sheetOrder=photos.slice().sort(function(a,b){return a.id-b.id;})
+    .map(function(p){return p.id;});
+  sheetSelected=new Set(sheetOrder);
+  renderSheet();
+  refreshInstallInfo();
+  registerServiceWorker();
+  if(navigator.storage&&navigator.storage.persist){
+    navigator.storage.persist().catch(function(){});
+  }
+  if(isFileMode())
+    notice(storageMode==="memory"
+      ?"離線單檔版已開啟，不用網路。注意：這個開啟方式無法長期存相簿，燒好的照片請馬上按下載存到手機。"
+      :"離線單檔版已開啟：拍照、燒錄、下載、黏貼表 Excel 都不用網路。");
+})();
+</script>
+</body>
+</html>
