@@ -164,6 +164,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
 .zoombar button{min-width:76px}
 .zoombar button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 .sheetpager{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 12px}
+#sheetPreview,#previewCanvas{touch-action:pan-y}
 .sheetpager b{min-width:96px;text-align:center}
 .burstbar{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:14px}
 .shutter{width:76px;height:76px;border-radius:50%;border:6px solid var(--border);background:var(--accent);color:var(--on-accent);font-weight:900;font-size:16px}
@@ -178,7 +179,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
       <span class="pill" id="netPill"><span class="dot"></span><span id="netText">連線中</span></span>
       <span class="pill" id="modePill">本機處理</span>
       <span class="spacer"></span>
-      <span class="pill" id="versionPill">版本 v8</span>
+      <span class="pill" id="versionPill">版本 v9</span>
       <button class="btn small" id="updateBtnTop" type="button">檢查更新</button>
       <button class="btn small primary" id="installBtnTop" type="button">安裝到手機</button>
     </div>
@@ -367,7 +368,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
       <div class="kv"><span>離線快取</span><b id="kvSw">檢查中</b></div>
       <div class="kv"><span>本機相簿</span><b id="kvAlbum">—</b></div>
       <div class="kv"><span>手機儲存空間</span><b id="kvStorage">—</b></div>
-      <div class="kv"><span>目前版本</span><b id="kvVersion">v8</b></div>
+      <div class="kv"><span>目前版本</span><b id="kvVersion">v9</b></div>
       <div class="toolbar"><button class="btn small" id="updateBtn" type="button">檢查並更新版本</button>
       <span class="dim small">有新版時會提示重新開啟，不用刪主畫面圖示、不用重裝。</span></div>
     </div>
@@ -422,6 +423,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
       <button class="btn small" type="button" data-burst-zoom="1" aria-pressed="true">1×</button>
       <button class="btn small" type="button" data-burst-zoom="2" aria-pressed="false">2×</button>
     </div>
+    <p class="dim small" id="burstWideNote" style="margin:8px 0 0" hidden>此瀏覽器不支援切換超廣角鏡頭，0.6× 已隱藏；需要廣角請用原本拍照鍵的手機相機。1×／2× 可正常使用。</p>
     <p class="dim small" id="burstStatus" style="margin:10px 0 0">開啟相機中…</p>
     <div class="burstbar">
       <button class="btn" id="burstCancel" type="button">取消捨棄</button>
@@ -481,7 +483,7 @@ function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function pad2(n){return String(n).padStart(2,"0");}
 function todayIso(){var d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
-var APP_VERSION="v8";
+var APP_VERSION="v9";
 function formatCapturedText(epoch){
   if(!epoch)return "";
   var d=new Date(epoch);
@@ -670,6 +672,18 @@ function fitSize(w,h,maxEdge){
   return{width:Math.max(1,Math.round(w*r)),height:Math.max(1,Math.round(h*r))};
 }
 function makeCanvas(w,h){var c=document.createElement("canvas");c.width=w;c.height=h;return c;}
+/* Orientation is decided ONCE, when a photo first enters the queue
+   (EXIF orientation applied to the raw header size, or the burst
+   canvas size). Queue item, burned album record and sheet paging all
+   reuse that recorded width/height/orientation instead of re-guessing
+   later from a re-decoded bitmap. */
+function orientedDimensions(dims,orientation){
+  if(!dims||!dims.width||!dims.height)return null;
+  return (orientation>=5&&orientation<=8)
+    ?{width:dims.height,height:dims.width}
+    :{width:dims.width,height:dims.height};
+}
+function orientationOfSize(w,h){return w>h?"landscape":"portrait";}
 async function readImageDimensions(file){
   try{
     var head=new Uint8Array(await file.slice(0,1024*1024).arrayBuffer());
@@ -729,10 +743,11 @@ async function loadBitmap(file,maxEdge){
     if(exifMeta&&exifMeta.orientation)orientation=exifMeta.orientation;
   }catch(e){}
   var attempts;
-  if(dims&&Math.max(dims.width,dims.height)>maxEdge){
+  var odims=orientedDimensions(dims,orientation);
+  if(odims&&Math.max(odims.width,odims.height)>maxEdge){
     attempts=[
       {imageOrientation:"from-image",
-       resizeWidth:Math.max(1,Math.round(dims.width*(maxEdge/Math.max(dims.width,dims.height)))),
+       resizeWidth:Math.max(1,Math.round(odims.width*(maxEdge/Math.max(odims.width,odims.height)))),
        resizeQuality:"high"},
       {imageOrientation:"from-image"},
       {resizeWidth:maxEdge,resizeQuality:"high"},
@@ -1117,6 +1132,8 @@ var SHEET_LAYOUTS={
   landscape:{key:"landscape",cols:2,rows:3,perPage:6,groupCols:6,boxW:306,boxH:308,label:"橫拍 2×3"}
 };
 function sheetLayoutFor(photo){
+  if(photo&&(photo.orientation==="landscape"||photo.orientation==="portrait"))
+    return SHEET_LAYOUTS[photo.orientation];
   return (photo&&photo.width&&photo.height&&photo.width>photo.height)
     ?SHEET_LAYOUTS.landscape:SHEET_LAYOUTS.portrait;
 }
@@ -1602,12 +1619,42 @@ async function drawPreview(){
     drawBoard(ctx,s.width,s.height,effectiveFields(item),options);
     var idx=queue.indexOf(item)+1;
     $("previewHint").textContent="第 "+idx+" 張／共 "+queue.length+" 張"+
+      (queue.length>1?"（左右滑動切換照片）":"")+
       (item.ownFields?"（這張已個別設定）":"")+
       (item.lat!=null?"・已讀到照片定位":"");
   }catch(e){
     $("previewHint").textContent="這張預覽讀取失敗："+e.message;
   }
 }
+/* Horizontal finger swipe: left = next, right = previous. Vertical
+   scrolling still works (touch-action:pan-y on the swipe areas). */
+function bindSwipe(el,onSwipeLeft,onSwipeRight){
+  if(!el)return;
+  var startX=null,startY=null;
+  el.addEventListener("touchstart",function(e){
+    if(e.touches.length!==1){startX=null;return;}
+    startX=e.touches[0].clientX;startY=e.touches[0].clientY;
+  },{passive:true});
+  el.addEventListener("touchend",function(e){
+    if(startX==null)return;
+    var t=e.changedTouches[0];
+    var dx=t.clientX-startX,dy=t.clientY-startY;
+    startX=null;
+    if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    if(dx<0)onSwipeLeft();else onSwipeRight();
+  },{passive:true});
+}
+function stepQueueSelection(delta){
+  if(queue.length<2)return;
+  var item=selectedItem();
+  var idx=item?queue.indexOf(item):0;
+  var next=Math.min(queue.length-1,Math.max(0,idx+delta));
+  if(next===idx)return;
+  selectedKey=queue[next].key;renderQueue();drawPreview();
+}
+bindSwipe($("previewCanvas"),
+  function(){stepQueueSelection(1);},
+  function(){stepQueueSelection(-1);});
 function drawDemoScene(ctx,w,h){
   var sky=ctx.createLinearGradient(0,0,0,h);
   sky.addColorStop(0,"#b8c9d9");sky.addColorStop(0.62,"#dfe5ea");sky.addColorStop(0.63,"#9aa0a3");sky.addColorStop(1,"#7c8287");
@@ -1656,6 +1703,19 @@ async function addFiles(fileList,metaList){
       var thumbBlob=await withTimeout(makeThumbnailBlob(entry.file),30000,"照片讀取逾時");
       var exif=await readPhotoExif(entry.file);
       var meta=entry.meta||{};
+      /* Decide orientation here, at intake: burst meta carries the
+         capture canvas size; file photos use header size with EXIF
+         orientation applied. Fall back to decoding the thumbnail. */
+      var dims=(meta.width&&meta.height)
+        ?{width:meta.width,height:meta.height}
+        :orientedDimensions(await readImageDimensions(entry.file),
+            exif.orientation);
+      if(!dims){
+        try{
+          var tb=await createImageBitmap(thumbBlob);
+          dims={width:tb.width,height:tb.height};tb.close();
+        }catch(e){dims={width:0,height:0};}
+      }
       var capturedAt=meta.capturedAt||exif.capturedAt||null;
       added.push({
         key:uid(),file:entry.file,fingerprint:entry.fingerprint,
@@ -1667,6 +1727,8 @@ async function addFiles(fileList,metaList){
         capturedAt:capturedAt,
         capturedAtText:meta.capturedAtText||exif.capturedAtText||"",
         fileModifiedAt:entry.file.lastModified||null,
+        width:dims.width,height:dims.height,
+        orientation:meta.orientation||orientationOfSize(dims.width,dims.height),
         ownFields:null,error:""
       });
     }catch(e){failed++;}
@@ -1832,6 +1894,8 @@ async function burnOnePhoto(item,batchId,index){
         capturedAt:item.capturedAt||null,capturedAtText:item.capturedAtText||"",
         fileModifiedAt:item.fileModifiedAt||null,
         lat:item.lat,lng:item.lng,width:rendered.width,height:rendered.height,
+        orientation:item.orientation||
+          orientationOfSize(rendered.width,rendered.height),
         originalBlob:originalBlob,burnedBlob:burnedBlob,thumbBlob:thumbBlob,
         createdAt:Date.now()+index
       };
@@ -2098,6 +2162,18 @@ function downloadPhotosSequential(list){
 /* ================= album ================= */
 async function reloadPhotos(){
   photos=await dbAllPhotos();
+  for(var ri=0;ri<photos.length;ri++){
+    var rp=photos[ri];
+    if(!rp.width||!rp.height||!rp.orientation){
+      var rdims=await readImageDimensions(rp.burnedBlob);
+      if(rdims){
+        if(!rp.width||!rp.height){rp.width=rdims.width;rp.height=rdims.height;}
+        if(!rp.orientation)
+          rp.orientation=orientationOfSize(rp.width,rp.height);
+        try{await dbPutPhoto(rp);}catch(e){}
+      }
+    }
+  }
   var alive=new Set(photos.map(function(p){return p.id;}));
   photoUrls.forEach(function(urls,id){
     if(!alive.has(id)){URL.revokeObjectURL(urls.thumb);URL.revokeObjectURL(urls.burned);photoUrls.delete(id);}
@@ -2333,6 +2409,9 @@ async function reburnPhotos(list,mutate,label){
           {position:p.position,style:p.style,scale:p.scale,
            timeWatermark:options.timeWatermark});
       }finally{bitmap.close();}
+      p.width=rendered.width;p.height=rendered.height;
+      if(!p.orientation)
+        p.orientation=orientationOfSize(rendered.width,rendered.height);
       p.burnedBlob=await canvasToJpegBlob(rendered.burned,0.92);
       p.thumbBlob=await canvasToJpegBlob(rendered.thumb,0.72);
       await dbPutPhoto(p);
@@ -2550,7 +2629,7 @@ function renderSheetPreview(ordered){
   $("sheetPrevPage").disabled=sheetPreviewPage<=0;
   $("sheetNextPage").disabled=sheetPreviewPage>=pageCount-1;
   $("sheetPreviewNote").textContent=ordered.length===0
-    ?"勾選照片後，這裡會照順序排版給你確認（直拍 3×3、橫拍 2×3 自動判斷），可用上一頁／下一頁逐頁檢查。"
+    ?"勾選照片後，這裡會照順序排版給你確認（直拍 3×3、橫拍 2×3 自動判斷），可用上一頁／下一頁或左右滑動逐頁檢查。"
     :"已選 "+ordered.length+" 張，Excel 共 "+plan.length+
      " 頁（目前預覽第 "+(sheetPreviewPage+1)+" 頁，"+layout.label+
      "，照黃色號碼順序左到右、上到下；方向不同自動換頁）。"+
@@ -2562,6 +2641,10 @@ $("sheetPrevPage").addEventListener("click",function(){
 $("sheetNextPage").addEventListener("click",function(){
   sheetPreviewPage++;renderSheetPreview(orderedSheetPhotos());
 });
+bindSwipe($("sheetPreview"),
+  function(){sheetPreviewPage++;renderSheetPreview(orderedSheetPhotos());},
+  function(){if(sheetPreviewPage>0)sheetPreviewPage--;
+    renderSheetPreview(orderedSheetPhotos());});
 function renderSheet(){
   var list=sheetList();
   var box=$("sheetGrid");
@@ -2701,12 +2784,43 @@ $("sheetExcelBtn").addEventListener("click",async function(){
 var burstStream=null,burstShots=[],burstCoords=null,burstBusy=false;
 var burstZoom=1,burstCropFactor=1,burstBaseDeviceId=null;
 var burstCurrentDeviceId=null,burstSwitching=false;
+var burstWideSupported=null; /* null=unknown, false=hide 0.6x */
+try{
+  var savedWide=localStorage.getItem("burstWideSupported");
+  if(savedWide==="0")burstWideSupported=false;
+  else if(savedWide==="1")burstWideSupported=true;
+}catch(e){}
+var burstTiltGamma=null;
+window.addEventListener("deviceorientation",function(e){
+  if(e&&typeof e.gamma==="number")burstTiltGamma=e.gamma;
+});
 function burstRefreshZoomButtons(){
   document.querySelectorAll("[data-burst-zoom]").forEach(function(b){
-    b.setAttribute("aria-pressed",
-      Number(b.dataset.burstZoom)===burstZoom?"true":"false");
+    var z=Number(b.dataset.burstZoom);
+    b.setAttribute("aria-pressed",z===burstZoom?"true":"false");
     b.disabled=burstSwitching;
+    if(z===0.6)b.classList.toggle("hidden",burstWideSupported===false);
   });
+  var note=$("burstWideNote");
+  if(note)note.hidden=burstWideSupported!==false;
+}
+function burstMarkWide(supported){
+  burstWideSupported=supported;
+  try{localStorage.setItem("burstWideSupported",supported?"1":"0");}catch(e){}
+  burstRefreshZoomButtons();
+}
+/* Probe on open: no labelled ultra-wide and not exactly two rear
+   cameras means there is nothing to switch to -> hide 0.6x up front
+   instead of letting the user tap a dead button. */
+async function burstProbeWide(){
+  if(burstWideSupported!==null){burstRefreshZoomButtons();return;}
+  var rear=await burstRearDevices();
+  var others=rear.filter(function(d){
+    return d.deviceId&&d.deviceId!==burstBaseDeviceId;});
+  var labelled=others.filter(function(d){
+    return /ultra|0\.6|super.?wide|超廣角/i.test(d.label||"");});
+  if(labelled.length===0&&rear.length!==2)burstMarkWide(false);
+  else burstRefreshZoomButtons();
 }
 function burstTrack(){
   return burstStream?burstStream.getVideoTracks()[0]:null;
@@ -2779,7 +2893,7 @@ async function burstSetZoom(target){
           /* Physical ultra-wide is already ~0.6x relative to main;
              a zoom floor below 1 also proves a wider lens. */
           switched=true;
-          burstZoom=0.6;
+          burstZoom=0.6;burstMarkWide(true);
           burstStatus("已切換 0.6× 廣角鏡頭。連按快門拍，拍完按「完成加入」。已拍 "+burstShots.length+" 張。");
         }catch(e){/* try next candidate / fall through */}
       }
@@ -2787,9 +2901,9 @@ async function burstSetZoom(target){
         if(burstCurrentDeviceId!==burstBaseDeviceId&&burstBaseDeviceId){
           try{await burstStartStream(burstBaseDeviceId);}catch(e){}
         }
-        burstZoom=1;
+        burstZoom=1;burstMarkWide(false);
         await burstApplyTrackZoom(1);
-        burstStatus("這台裝置的瀏覽器不支援切換超廣角鏡頭，已維持 1×（原本拍照鍵可用手機相機的 0.6×）。已拍 "+burstShots.length+" 張。");
+        burstStatus("這台裝置的瀏覽器不支援切換超廣角鏡頭，0.6× 已隱藏，已維持 1×（原本拍照鍵可用手機相機的 0.6×）。已拍 "+burstShots.length+" 張。");
       }
     }else{
       if(burstCurrentDeviceId!==burstBaseDeviceId&&burstBaseDeviceId){
@@ -2863,10 +2977,22 @@ async function openBurst(){
   try{
     await burstStartStream(null);
     burstStatus("相機已開啟。連按快門拍，拍完按「完成加入」。");
+    burstProbeWide();
   }catch(e){
     burstStatus("相機開啟失敗或未授權，請允許相機權限，或關閉後用原本的「拍照」鍵。");
     notice("連續拍相機開啟失敗，請確認相機權限，或用原本的拍照鍵。");
   }
+}
+function burstIntendedLandscape(screenW,screenH,gamma){
+  if(screenW>screenH)return true;
+  if(typeof gamma==="number"&&Math.abs(gamma)>40)return true;
+  return false;
+}
+function burstRotation(cropW,cropH,intendedLandscape,angle){
+  var frameLandscape=cropW>cropH;
+  if(intendedLandscape===frameLandscape)return 0;
+  if(intendedLandscape)return angle===270?90:-90;
+  return angle===180?-90:90;
 }
 async function burstShutter(){
   var video=$("burstVideo");
@@ -2888,23 +3014,31 @@ async function burstShutter(){
     var cropX=Math.round((vw-cropW)/2),cropY=Math.round((vh-cropH)/2);
     var angle=(screen.orientation&&typeof screen.orientation.angle==="number")
       ?screen.orientation.angle:(window.orientation||0);
-    var screenPortrait=window.innerHeight>=window.innerWidth;
-    var rotate=0;
-    if(screenPortrait&&cropW>cropH)rotate=(angle===180)?-90:90;
-    else if(!screenPortrait&&cropH>cropW)rotate=(angle===270)?90:-90;
+    /* Root cause of v8 sideways landscape shots: the installed PWA
+       was locked to portrait (manifest orientation), so screen size
+       always looked portrait and a landscape-held frame got rotated
+       into a sideways portrait file. Decide from the PHYSICAL hold
+       (deviceorientation gamma: ~0 portrait, ~+-90 landscape) and
+       only rotate when frame aspect disagrees with the hold. */
+    var intendedLandscape=burstIntendedLandscape(
+      window.innerWidth,window.innerHeight,burstTiltGamma);
+    var rotate=burstRotation(cropW,cropH,intendedLandscape,angle);
     var canvas=(rotate===90||rotate===-90)
       ?makeCanvas(cropH,cropW):makeCanvas(cropW,cropH);
     var ctx=canvas.getContext("2d");
     if(rotate===90){ctx.translate(canvas.width,0);ctx.rotate(Math.PI/2);}
     else if(rotate===-90){ctx.translate(0,canvas.height);ctx.rotate(-Math.PI/2);}
     ctx.drawImage(video,cropX,cropY,cropW,cropH,0,0,cropW,cropH);
+    var shotW=canvas.width,shotH=canvas.height;
     var blob=await canvasToJpegBlob(canvas,0.9);
     canvas.width=0;canvas.height=0;
     var name="連續拍_"+formatCapturedText(capturedAt).replace(/[-: ]/g,"")+
       "_"+String(burstShots.length+1).padStart(3,"0")+".jpg";
     burstShots.push({
       file:new File([blob],name,{type:"image/jpeg",lastModified:capturedAt}),
-      meta:{capturedAt:capturedAt,
+      meta:{width:shotW,height:shotH,
+        orientation:orientationOfSize(shotW,shotH),
+        capturedAt:capturedAt,
         capturedAtText:formatCapturedText(capturedAt),
         date:todayIso(),
         lat:burstCoords?burstCoords.lat:null,
