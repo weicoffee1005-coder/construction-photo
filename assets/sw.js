@@ -5,7 +5,7 @@
    synced copy of the app page — which this worker caches on first online
    open and serves with no network. Photo work never touches the network
    except optional address lookup (cross-origin, never cached). */
-var CACHE = "board-shell-v9";
+var CACHE = "board-shell-v10";
 
 function shellUrls() {
   var base = self.registration.scope; /* ends with "assets/" */
@@ -25,7 +25,10 @@ self.addEventListener("install", function (event) {
          must not block installation or offline opening. */
       return Promise.all(
         shellUrls().map(function (url) {
-          return cache.add(url).catch(function () {});
+          /* cache:"reload" bypasses the HTTP cache: without it a new
+             worker can precache the OLD app page and keep serving it. */
+          return cache.add(new Request(url, { cache: "reload" }))
+            .catch(function () {});
         })
       );
     }).then(function () { return self.skipWaiting(); })
@@ -49,36 +52,50 @@ self.addEventListener("fetch", function (event) {
   var url = new URL(req.url);
   /* Address lookup and anything cross-origin: network only, never cached. */
   if (url.origin !== self.location.origin) return;
+  /* Update-check probe must reach the server untouched: answering it
+     from cache (ignoreSearch below) would report the old version. */
+  if (url.searchParams.has("update-check")) return;
   var appUrl = self.registration.scope + "offline.html";
   if (req.mode === "navigate") {
-    /* Installed-app launch: serve the cached app page instantly (works
-       offline), refresh the cache in the background when online. */
+    /* Network-first for the app page (3s budget): reopening the app
+       online gets the newest published version immediately instead of
+       the stale cached page — the old stale-while-revalidate meant
+       the first reopen after an update still showed the old version
+       and only the second reopen updated. Offline or slow network
+       falls back to the cached page. */
     event.respondWith(
       caches.match(appUrl).then(function (hit) {
-        var network = fetch(appUrl).then(function (res) {
-          if (res && res.ok) {
-            var copy = res.clone();
-            caches.open(CACHE).then(function (cache) {
-              cache.put(appUrl, copy);
-            });
-          }
-          return res;
-        }).catch(function () { return hit; });
-        return hit || network;
+        var network = fetch(appUrl, { cache: "no-cache" })
+          .then(function (res) {
+            if (res && res.ok) {
+              var copy = res.clone();
+              caches.open(CACHE).then(function (cache) {
+                cache.put(appUrl, copy);
+              });
+            }
+            return res;
+          });
+        if (!hit) return network;
+        var timed = new Promise(function (resolve) {
+          setTimeout(function () { resolve(hit); }, 3000);
+        });
+        return Promise.race([network, timed]).catch(function () {
+          return hit;
+        });
       })
     );
     return;
   }
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      var network = fetch(req).then(function (res) {
+      var network = fetch(req, { cache: "no-cache" }).then(function (res) {
         if (res && res.ok) {
           var copy = res.clone();
           caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
         }
         return res;
       }).catch(function () { return hit; });
-      /* Stale-while-revalidate: instant offline open, fresh copy next time. */
+      /* Stale-while-revalidate for icons/manifest: instant, fresh next time. */
       return hit || network;
     })
   );
