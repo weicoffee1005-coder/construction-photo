@@ -178,7 +178,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
       <span class="pill" id="netPill"><span class="dot"></span><span id="netText">連線中</span></span>
       <span class="pill" id="modePill">本機處理</span>
       <span class="spacer"></span>
-      <span class="pill" id="versionPill">版本 v9</span>
+      <span class="pill" id="versionPill">版本 v10</span>
       <button class="btn small" id="updateBtnTop" type="button">檢查更新</button>
       <button class="btn small primary" id="installBtnTop" type="button">安裝到手機</button>
     </div>
@@ -282,8 +282,9 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
               <button type="button" data-v="black" aria-pressed="false">黑板白字</button>
               <button type="button" data-v="translucent" aria-pressed="false">半透明</button>
             </div></div>
-          <div class="field"><label class="fl" for="f-scale">資訊板大小 <span id="scaleVal">100%</span></label>
-            <input type="range" id="f-scale" min="50" max="160" step="5" value="100" /></div>
+          <div class="field"><label class="fl" for="f-scale">資訊板大小 <span id="scaleVal">35%（橫拍）</span></label>
+            <input type="range" id="f-scale" min="25" max="85" step="5" value="35" />
+            <p class="dim small" style="margin:6px 0 0">百分比是資訊板寬度佔照片寬度；直拍（預設 50%）與橫拍（預設 35%）分開記住，滑桿顯示目前預覽照片方向的設定。調太小列印時字會變小。</p></div>
           <div class="field"><span class="fl">拍攝時間浮水印</span>
             <div class="seg" id="timeWatermarkSeg">
               <button type="button" data-v="on" aria-pressed="true">開</button>
@@ -367,7 +368,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
       <div class="kv"><span>離線快取</span><b id="kvSw">檢查中</b></div>
       <div class="kv"><span>本機相簿</span><b id="kvAlbum">—</b></div>
       <div class="kv"><span>手機儲存空間</span><b id="kvStorage">—</b></div>
-      <div class="kv"><span>目前版本</span><b id="kvVersion">v9</b></div>
+      <div class="kv"><span>目前版本</span><b id="kvVersion">v10</b></div>
       <div class="toolbar"><button class="btn small" id="updateBtn" type="button">檢查並更新版本</button>
       <span class="dim small">有新版時會提示重新開啟，不用刪主畫面圖示、不用重裝。</span></div>
     </div>
@@ -482,7 +483,7 @@ function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function pad2(n){return String(n).padStart(2,"0");}
 function todayIso(){var d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
-var APP_VERSION="v9";
+var APP_VERSION="v10";
 function formatCapturedText(epoch){
   if(!epoch)return "";
   var d=new Date(epoch);
@@ -580,7 +581,9 @@ function drawTimeWatermark(ctx,width,height,fields,options){
   if(!text&&fields&&fields.capturedAt)text=formatCapturedText(fields.capturedAt);
   if(!text)return;
   var margin=Math.round(Math.min(width,height)*0.025);
-  var fontSize=Math.max(26,Math.min(width,height)*0.040);
+  /* Purely proportional (no absolute px floor) so the preview canvas
+     and the full-size burn canvas render identical proportions. */
+  var fontSize=Math.min(width,height)*0.040;
   ctx.save();
   ctx.font="800 "+fontSize+"px "+FONT;
   var padX=fontSize*0.45,padY=fontSize*0.28;
@@ -601,19 +604,40 @@ function drawBoard(ctx,width,height,fields,options){
   options=options||{};
   var rows=boardRows(fields), colors=STYLE_COLORS[options.style]||STYLE_COLORS.white;
   var margin=Math.round(Math.min(width,height)*0.025);
-  var maxBoardWidth=width-margin*2;
-  var maxBoardHeight=height-margin*2;
-  /* Readability floor: even at the smallest user scale, keep the board
-     font large enough to read after A4 sheet printing. The board grows
-     (up to 92% of photo width) instead of shrinking the type. */
-  var minFont=Math.max(28,Math.min(width,height)*0.047);
-  var boardWidth=Math.min(Math.max(width*0.54*(options.scale||1),minFont*17.5),
-    Math.min(maxBoardWidth,width*0.92));
-  boardWidth=Math.max(boardWidth,Math.min(260,maxBoardWidth));
-  var fontSize=Math.max(minFont,boardWidth/17.5);
-  boardWidth=Math.min(maxBoardWidth,Math.max(boardWidth,fontSize*17.5));
+  var maxBoardWidth=Math.min(width-margin*2,width*0.92);
+  /* Height cap wins over readability: the board may cover at most 60%
+     of the photo height, so a landscape photo (short height, many rows)
+     is never mostly hidden behind the board. */
+  var maxBoardHeight=Math.min(height-margin*2,height*0.60);
+  var landscape=width>height;
+  /* Board size is the board width as a % of photo width, remembered
+     separately per orientation (defaults: portrait 50, landscape 35,
+     slider range 25-85). Legacy records only carry the old multiplier
+     `scale` (1 = 54% of width); convert it so old photos re-burn at
+     roughly their previous size, subject to the new height cap. */
+  var pct=null;
+  if(options.boardWidthPct&&typeof options.boardWidthPct==="object")
+    pct=options.boardWidthPct[landscape?"landscape":"portrait"];
+  else if(typeof options.boardWidthPct==="number")
+    pct=options.boardWidthPct;
+  if(pct==null&&options.scale)pct=options.scale*54;
+  if(pct==null||!(pct>0))pct=landscape?35:50;
+  pct=Math.min(85,Math.max(25,pct));
+  /* Readability floor (softened from v7): v7 used 4.7% of the short
+     edge, which silently overrode the size slider — at the old 50%
+     minimum a landscape board still covered ~70% of the height. The
+     floor now only guarantees a minimum print font (~1.3mm on the A4
+     sheet) and sits below the orientation defaults, so the slider
+     genuinely shrinks the board. The 60% height cap below can still
+     shrink past this floor when rows wrap tall. All sizes are purely
+     proportional (no absolute px floors), so preview and burn render
+     identical proportions at any canvas size. */
+  var minFont=landscape?height*0.027:width*0.021;
+  var boardWidth=Math.min(Math.max(width*pct/100,minFont*17.5),
+    maxBoardWidth);
+  var fontSize=boardWidth/17.5;
   var wrapped,rowHeights,boardHeight,lineHeight,padX,padY,labelWidth;
-  for(var attempt=0;attempt<8;attempt++){
+  for(var attempt=0;attempt<12;attempt++){
     lineHeight=fontSize*1.32; padX=fontSize*0.55; padY=fontSize*0.34;
     labelWidth=fontSize*4.9;
     var valueWidth=Math.max(fontSize*3,boardWidth-labelWidth-padX*2);
@@ -622,10 +646,11 @@ function drawBoard(ctx,width,height,fields,options){
     rowHeights=wrapped.map(function(l){return Math.max(1,l.length)*lineHeight+padY*2;});
     boardHeight=rowHeights.reduce(function(sum,h){return sum+h;},0);
     if(boardHeight<=maxBoardHeight)break;
-    /* Too tall for the photo: shrink just enough to fit. */
+    /* Too tall: shrink font and width together (wrapping is recomputed
+       next pass, since a narrower value column may wrap more). */
     var shrink=maxBoardHeight/boardHeight;
     fontSize*=shrink;
-    boardWidth=Math.max(Math.min(260,maxBoardWidth),boardWidth*shrink);
+    boardWidth*=shrink;
   }
   var pos=options.position||"bottom-right";
   var x=pos.endsWith("left")?margin:width-margin-boardWidth;
@@ -1466,7 +1491,37 @@ function buildSheetXlsx(pages){
 /* ================= app state ================= */
 var fields={project:"",date:todayIso(),dateFormat:"roc",address:"",
   location:"",item:"",note:""};
-var options={position:"bottom-right",style:"white",scale:1,timeWatermark:true};
+var options={position:"bottom-right",style:"white",
+  boardWidthPct:{portrait:50,landscape:35},timeWatermark:true};
+function clampBoardPct(v,fallback){
+  var n=Number(v);
+  if(!(n>0))return fallback;
+  return Math.min(85,Math.max(25,Math.round(n/5)*5));
+}
+/* Migrate a saved pre-v10 `scale` multiplier (1 = board 54% of width,
+   slider minimum was 0.5). Exactly 1 was the untouched default, so use
+   the new orientation defaults; a value at/near the old minimum means
+   the user was trying to shrink (the landscape complaint), so apply it
+   to landscape only and keep the portrait default. */
+function boardPctFromLegacyScale(scale){
+  if(!scale||scale===1)return{portrait:50,landscape:35};
+  var pct=clampBoardPct(scale*54,35);
+  if(scale<=0.55)return{portrait:50,landscape:pct};
+  return{portrait:pct,landscape:pct};
+}
+function currentScaleOrientation(){
+  var item=selectedItem();
+  if(item)return item.orientation||
+    orientationOfSize(item.width||0,item.height||0);
+  return "landscape"; /* demo preview scene is landscape */
+}
+function syncScaleControl(){
+  var orient=currentScaleOrientation();
+  var pct=options.boardWidthPct[orient];
+  $("f-scale").value=pct;
+  $("scaleVal").textContent=pct+"%（"+
+    (orient==="landscape"?"橫拍":"直拍")+"）";
+}
 var queue=[];            /* {key,file,fingerprint,thumbUrl,date,address,lat,lng,ownFields,error} */
 var selectedKey="";
 var photos=[];           /* album rows from IndexedDB */
@@ -1499,7 +1554,9 @@ function saveSettingsSoon(){
     var savedSettings={
       project:fields.project,dateFormat:fields.dateFormat,location:fields.location,
       item:fields.item,note:fields.note,address:fields.address,
-      position:options.position,style:options.style,scale:options.scale,
+      position:options.position,style:options.style,
+      boardWidthPct:{portrait:options.boardWidthPct.portrait,
+        landscape:options.boardWidthPct.landscape},
       timeWatermark:options.timeWatermark
     };
     try{localStorage.setItem("board-settings",JSON.stringify(savedSettings));}catch(e){}
@@ -1546,8 +1603,7 @@ function syncFormFromState(){
   $("f-location").value=fields.location;
   $("f-item").value=fields.item;
   $("f-note").value=fields.note;
-  $("f-scale").value=Math.round(options.scale*100);
-  $("scaleVal").textContent=Math.round(options.scale*100)+"%";
+  syncScaleControl();
   syncSeg("dateFormatSeg",fields.dateFormat);
   syncSeg("posGrid",options.position);
   syncSeg("styleSeg",options.style);
@@ -1572,8 +1628,11 @@ function bindForm(){
     onFieldsChanged();
   });
   $("f-scale").addEventListener("input",function(e){
-    options.scale=Number(e.target.value)/100;
-    $("scaleVal").textContent=e.target.value+"%";
+    /* The slider edits the size for the previewed photo's orientation
+       only; the other orientation keeps its own remembered size. */
+    options.boardWidthPct[currentScaleOrientation()]=
+      clampBoardPct(e.target.value,35);
+    syncScaleControl();
     onFieldsChanged();
   });
   bindSeg("dateFormatSeg",function(){return fields.dateFormat;},
@@ -1597,6 +1656,8 @@ var previewBitmap=null,previewKey="";
 async function drawPreview(){
   var canvas=$("previewCanvas"),ctx=canvas.getContext("2d");
   var item=selectedItem();
+  /* Slider always shows the size for this photo's orientation. */
+  syncScaleControl();
   if(!item){
     previewBitmap=null;previewKey="";
     canvas.width=1200;canvas.height=900;
@@ -1888,7 +1949,9 @@ async function burnOnePhoto(item,batchId,index){
         batchId:batchId,
         project:f.project,date:f.date,dateFormat:f.dateFormat,address:f.address,
         location:f.location,item:f.item,note:f.note,
-        position:options.position,style:options.style,scale:options.scale,
+        position:options.position,style:options.style,
+        boardWidthPct:{portrait:options.boardWidthPct.portrait,
+          landscape:options.boardWidthPct.landscape},
         timeWatermark:options.timeWatermark,
         capturedAt:item.capturedAt||null,capturedAtText:item.capturedAtText||"",
         fileModifiedAt:item.fileModifiedAt||null,
@@ -2405,7 +2468,8 @@ async function reburnPhotos(list,mutate,label){
       try{
         p.timeWatermark=options.timeWatermark;
         rendered=renderPhoto(bitmap,p,
-          {position:p.position,style:p.style,scale:p.scale,
+          {position:p.position,style:p.style,
+           boardWidthPct:p.boardWidthPct,scale:p.scale,
            timeWatermark:options.timeWatermark});
       }finally{bitmap.close();}
       p.width=rendered.width;p.height=rendered.height;
@@ -2505,6 +2569,7 @@ function drawEditPreview(){
   ctx.drawImage(editBitmap,0,0,s.width,s.height);
   var opts=editTarget&&editTarget.kind==="album"
     ?{position:editTarget.photo.position,style:editTarget.photo.style,
+      boardWidthPct:editTarget.photo.boardWidthPct,
       scale:editTarget.photo.scale,timeWatermark:options.timeWatermark}
     :options;
   drawBoard(ctx,s.width,s.height,editFields,opts);
@@ -3072,6 +3137,13 @@ var deferredInstallPrompt=null;
 var swState="檢查中";
 var swRegistration=null;
 var updateReloadArmed=false;
+/* Whether this page was already controlled when it loaded. A later
+   controllerchange then means a NEW worker took over a stale page —
+   the exact v8 case: the update had already downloaded/activated in
+   the background, this page still showed v8, and "檢查更新" found no
+   waiting worker and wrongly reported "already latest". */
+var hadSwController=!!(navigator.serviceWorker&&
+  navigator.serviceWorker.controller);
 function refreshInstallVisibility(){
   var standalone=isStandalone();
   $("installBtnTop").classList.toggle("hidden",standalone);
@@ -3135,11 +3207,47 @@ async function refreshInstallInfo(){
     }catch(e){$("kvStorage").textContent="—";}
   }else $("kvStorage").textContent="—";
 }
-function promptReloadForUpdate(worker){
-  if(confirm("有新版本，現在重新開啟更新嗎？（不用刪主畫面圖示）")){
-    updateReloadArmed=true;
-    if(worker)worker.postMessage({type:"SKIP_WAITING"});
-    setTimeout(function(){location.reload();},1200);
+function appPagePath(){
+  return /\/assets\/[^/]*$/.test(location.pathname)
+    ?"offline.html":"assets/offline.html";
+}
+/* Ask the server (bypassing every cache) which version is actually
+   published. This catches the stale-page case where a new worker
+   already activated in the background: no waiting worker exists, yet
+   this page is still the old version. */
+async function probeRemoteVersion(){
+  try{
+    var res=await fetch(appPagePath()+"?update-check="+Date.now(),
+      {cache:"no-store"});
+    if(!res||!res.ok)return null;
+    var text=await res.text();
+    var m=/APP_VERSION\s*=\s*"(v\d+)"/.exec(text)||
+      /版本\s*(v\d+)/.exec(text);
+    return m?m[1]:null;
+  }catch(e){return null;}
+}
+async function forceReloadForUpdate(worker){
+  updateReloadArmed=true;
+  if(worker)worker.postMessage({type:"SKIP_WAITING"});
+  /* Drop the shell caches so the reload cannot be served the stale
+     page again; the worker re-caches the fresh page on that load.
+     Only reached after an online update check, so the reload has
+     network to fetch from. Album/settings live in IndexedDB and
+     localStorage, untouched by cache deletion. */
+  try{
+    if(window.caches){
+      var keys=await caches.keys();
+      await Promise.all(keys.map(function(k){return caches.delete(k);}));
+    }
+  }catch(e){}
+  setTimeout(function(){location.reload();},worker?600:0);
+}
+function promptReloadForUpdate(worker,remoteVersion){
+  var label=remoteVersion&&remoteVersion!==APP_VERSION
+    ?"有新版本 "+remoteVersion+"（目前 "+APP_VERSION+"）"
+    :"有新版本";
+  if(confirm(label+"，現在重新開啟更新嗎？（不用刪主畫面圖示）")){
+    forceReloadForUpdate(worker);
   }else{
     notice("新版本已下載，下次重新開啟 app 就會更新。");
   }
@@ -3164,23 +3272,36 @@ async function checkForUpdate(){
       return;
     }
     if(reg.waiting){promptReloadForUpdate(reg.waiting);return;}
+    var updateFound=false;
     var found=new Promise(function(resolve){
       var settled=false;
       function done(v){if(!settled){settled=true;resolve(v);}}
       reg.addEventListener("updatefound",function(){
+        updateFound=true;
         var worker=reg.installing;
         if(!worker){done(null);return;}
         worker.addEventListener("statechange",function(){
-          if(worker.state==="installed")done(worker);
+          if(worker.state==="installed"||worker.state==="activated")
+            done(worker);
           if(worker.state==="redundant")done(null);
         });
       },{once:true});
-      setTimeout(function(){done(reg.waiting||null);},8000);
+      setTimeout(function(){done(reg.waiting||null);},15000);
     });
     await reg.update();
-    var worker=await found;
-    if(worker||reg.waiting)promptReloadForUpdate(worker||reg.waiting);
-    else notice("已是最新版本（"+APP_VERSION+"）。");
+    /* Only wait for installation when an update actually started;
+       otherwise go straight to the remote-version probe instead of
+       sitting out a long timeout before answering. */
+    var worker=null;
+    if(updateFound||reg.installing||reg.waiting)worker=await found;
+    if(worker||reg.waiting){promptReloadForUpdate(worker||reg.waiting);return;}
+    var remote=await probeRemoteVersion();
+    if(remote&&remote!==APP_VERSION){promptReloadForUpdate(null,remote);return;}
+    if(!remote&&!navigator.onLine){
+      notice("目前離線，無法確認是否有新版本（目前 "+APP_VERSION+"）。有網路時再按一次檢查更新。");
+      return;
+    }
+    notice("已是最新版本（"+APP_VERSION+"）。");
   }catch(e){
     notice("更新檢查失敗，請確認網路後再按一次。");
   }finally{
@@ -3272,8 +3393,8 @@ function buildStandaloneHtml(seedJson){
   var burstModal=q("#burstModal");if(burstModal)burstModal.classList.remove("show");
   var burstStatus=q("#burstStatus");if(burstStatus)burstStatus.textContent="開啟相機中…";
   var burstDone=q("#burstDone");if(burstDone)burstDone.textContent="完成加入（0 張）";
-  var scale=q("#f-scale");if(scale)scale.setAttribute("value","100");
-  var scaleVal=q("#scaleVal");if(scaleVal)scaleVal.textContent="100%";
+  var scale=q("#f-scale");if(scale)scale.setAttribute("value","35");
+  var scaleVal=q("#scaleVal");if(scaleVal)scaleVal.textContent="35%（橫拍）";
   qa("button[disabled]").forEach(function(b){b.removeAttribute("disabled");});
   qa("[data-armed]").forEach(function(el){el.removeAttribute("data-armed");});
   var albumTab=q("#albumTabBtn");if(albumTab)albumTab.textContent="相簿";
@@ -3300,7 +3421,9 @@ $("downloadStandaloneBtn").addEventListener("click",function(){
   var seed=JSON.stringify({
     project:fields.project,dateFormat:fields.dateFormat,address:fields.address,
     location:fields.location,item:fields.item,note:fields.note,
-    position:options.position,style:options.style,scale:options.scale,
+    position:options.position,style:options.style,
+    boardWidthPct:{portrait:options.boardWidthPct.portrait,
+      landscape:options.boardWidthPct.landscape},
     timeWatermark:options.timeWatermark
   }).replace(/</g,"\\u003c");
   var html=buildStandaloneHtml(seed);
@@ -3334,9 +3457,29 @@ async function registerServiceWorker(){
      sync with index.html (only manifest/icon paths differ). */
   var inAssets=/\/assets\/[^/]*$/.test(location.pathname);
   try{
-    var reg=await navigator.serviceWorker.register(inAssets?"sw.js":"assets/sw.js");
+    /* updateViaCache:"none" — never let the HTTP cache serve a stale
+       sw.js during an update check (a stale worker script looks
+       identical to the installed one, so no update is ever found). */
+    var reg=await navigator.serviceWorker.register(
+      inAssets?"sw.js":"assets/sw.js",{updateViaCache:"none"});
     swRegistration=reg;
     swState="已啟用（範圍 "+reg.scope+"），安裝後從主畫面開啟可離線";
+    /* A background update finished while this (old) page is open:
+       tell the user instead of silently staying on the old version. */
+    reg.addEventListener("updatefound",function(){
+      var worker=reg.installing;
+      if(!worker)return;
+      worker.addEventListener("statechange",function(){
+        if((worker.state==="installed"||worker.state==="activated")&&
+           hadSwController&&!updateReloadArmed)
+          notice("新版本已下載完成，按上方「檢查更新」重新開啟即可更新，不用刪主畫面圖示。");
+      });
+    });
+    if(reg.waiting&&hadSwController)
+      notice("新版本已下載完成，按上方「檢查更新」重新開啟即可更新，不用刪主畫面圖示。");
+    /* Check for a newer worker on every launch, not only on the
+       browser's own schedule. */
+    reg.update().catch(function(){});
   }catch(e){
     swState="此開啟方式無法啟用離線快取，請用方法一離線單檔版";
   }
@@ -3345,7 +3488,15 @@ async function registerServiceWorker(){
 
 if("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("controllerchange",function(){
-    if(updateReloadArmed)location.reload();
+    if(updateReloadArmed){location.reload();return;}
+    if(hadSwController)
+      notice("新版本已下載完成，按上方「檢查更新」重新開啟即可更新，不用刪主畫面圖示。");
+    hadSwController=true;
+  });
+  /* Returning to the app is a good moment to look for a new version. */
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible"&&swRegistration)
+      swRegistration.update().catch(function(){});
   });
 }
 
@@ -3365,7 +3516,13 @@ if("serviceWorker" in navigator){
     });
     if(saved.position)options.position=saved.position;
     if(saved.style)options.style=saved.style;
-    if(saved.scale)options.scale=saved.scale;
+    if(saved.boardWidthPct&&typeof saved.boardWidthPct==="object"){
+      options.boardWidthPct={
+        portrait:clampBoardPct(saved.boardWidthPct.portrait,50),
+        landscape:clampBoardPct(saved.boardWidthPct.landscape,35)};
+    }else if(saved.scale){
+      options.boardWidthPct=boardPctFromLegacyScale(saved.scale);
+    }
     if(saved.timeWatermark!=null)options.timeWatermark=!!saved.timeWatermark;
     if(fields.address)autoAddress=fields.address;
   }
