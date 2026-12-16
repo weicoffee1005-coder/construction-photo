@@ -150,15 +150,18 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
 .a4preview .a4head{border:1px solid #111;text-align:center;font-weight:800;
   padding:4px 6px;font-size:14px;word-break:break-all}
 .a4preview .a4head+.a4head{border-top:none;font-weight:600}
-.a4grid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:0}
-.a4cell{border:1px solid #111;border-top:none;min-width:0}
-.a4cell:nth-child(odd){border-right:none}
-.a4cell .a4img{aspect-ratio:308/176;display:flex;align-items:center;justify-content:center;
+.a4grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:0}
+.a4cell{border:1px solid #111;min-width:0;margin:-.5px 0 0 -.5px}
+.a4cell .a4img{aspect-ratio:204/308;display:flex;align-items:center;justify-content:center;
   background:#f4f4f4;overflow:hidden}
 .a4cell .a4img img{width:100%;height:100%;object-fit:contain;display:block}
 .a4cell .a4cap{border-top:1px solid #111;text-align:center;font-size:12px;
   padding:3px 4px;min-height:24px;word-break:break-all;line-height:1.35}
 .a4cell .a4num{color:#888;font-size:12px}
+.burstvideo{width:100%;max-height:62vh;background:#000;border-radius:12px;display:block;object-fit:contain}
+.burstbar{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:14px}
+.shutter{width:76px;height:76px;border-radius:50%;border:6px solid var(--border);background:var(--accent);color:var(--on-accent);font-weight:900;font-size:16px}
+.shutter:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){.bar>i{transition:none}}
 </style>
 </head>
@@ -169,13 +172,15 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
       <span class="pill" id="netPill"><span class="dot"></span><span id="netText">連線中</span></span>
       <span class="pill" id="modePill">本機處理</span>
       <span class="spacer"></span>
+      <span class="pill" id="versionPill">版本 v7</span>
+      <button class="btn small" id="updateBtnTop" type="button">檢查更新</button>
       <button class="btn small primary" id="installBtnTop" type="button">安裝到手機</button>
     </div>
     <nav class="tabs" aria-label="功能分頁">
       <button type="button" data-tab="make" aria-selected="true">製作</button>
       <button type="button" data-tab="album" aria-selected="false" id="albumTabBtn">相簿</button>
       <button type="button" data-tab="sheet" aria-selected="false">黏貼表</button>
-      <button type="button" data-tab="install" aria-selected="false">安裝／離線</button>
+      <button type="button" data-tab="install" aria-selected="false" id="installTabBtn">安裝／離線</button>
     </nav>
   </div>
 
@@ -201,6 +206,8 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
           選照片<span>可一次選多張</span>
         </label>
       </div>
+      <button class="btn dark block" id="burstOpenBtn" type="button" style="margin-top:10px">連續拍（內建相機，巡拍用）</button>
+      <p class="dim small" style="margin:8px 0 0">連續拍不用跳出 app，快門連按、拍完一次加入清單，並記錄拍攝時間與定位。原本「拍照」是手機原生相機，畫質與變焦較完整，照常保留。</p>
       <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
       <input id="albumInput" type="file" accept="image/*" multiple class="hidden" />
       <div id="queueArea" class="hidden">
@@ -271,6 +278,12 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
             </div></div>
           <div class="field"><label class="fl" for="f-scale">資訊板大小 <span id="scaleVal">100%</span></label>
             <input type="range" id="f-scale" min="50" max="160" step="5" value="100" /></div>
+          <div class="field"><span class="fl">拍攝時間浮水印</span>
+            <div class="seg" id="timeWatermarkSeg">
+              <button type="button" data-v="on" aria-pressed="true">開</button>
+              <button type="button" data-v="off" aria-pressed="false">關</button>
+            </div>
+            <p class="dim small" style="margin:6px 0 0">有拍攝時間的照片會在資訊板對角印上時間；沒有 EXIF 時間的照片不印，避免時間錯誤。</p></div>
         </div>
       </div>
     </div>
@@ -305,7 +318,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
   <section id="tab-sheet" class="hidden" aria-label="黏貼表">
     <div class="card">
       <h2>A4 照片黏貼表（Excel）</h2>
-      <p class="dim small" style="margin:0 0 12px">照範本格式：A4 直式、一頁 10 格（2 欄 × 5 列），每格照片下方一條說明欄，不加詳細資料表。輸出 Excel（.xlsx），圖片、說明、表頭都能再修改；離線也能產生。</p>
+      <p class="dim small" style="margin:0 0 12px">A4 直式：直拍照片一頁 9 格（3 欄 × 3 列，照片與資訊板放大），橫拍照片自動改一頁 6 格（2 欄 × 3 列）；每格照片下方一條說明欄，不加詳細資料表。輸出 Excel（.xlsx），圖片、說明、表頭都能再修改；離線也能產生。</p>
       <div class="field"><label class="fl" for="sheetTitle">表頭標題（範本第一列）</label>
         <input type="text" id="sheetTitle" value="工程照片黏貼表" autocomplete="off" /></div>
       <div class="two">
@@ -323,7 +336,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
         <button class="btn small" id="sheetSortDate" type="button">依日期排序</button>
         <span class="spacer"></span><b id="sheetCount"></b>
       </div>
-      <p class="dim small" style="margin:0 0 12px">勾選照片後，左上角黃色號碼就是進黏貼表的順序（左到右、上到下，每頁 10 張）；用每張下面的「← 前移／後移 →」調整順序。</p>
+      <p class="dim small" style="margin:0 0 12px">勾選照片後，左上角黃色號碼就是進黏貼表的順序（左到右、上到下；直拍每頁 9 張、橫拍每頁 6 張，方向不同會自動換頁）；用每張下面的「← 前移／後移 →」調整順序。</p>
       <button class="btn primary block" id="sheetExcelBtn" type="button">產生黏貼表 Excel 並下載</button>
     </div>
     <div class="card" id="sheetPreviewCard">
@@ -343,6 +356,9 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
       <div class="kv"><span>離線快取</span><b id="kvSw">檢查中</b></div>
       <div class="kv"><span>本機相簿</span><b id="kvAlbum">—</b></div>
       <div class="kv"><span>手機儲存空間</span><b id="kvStorage">—</b></div>
+      <div class="kv"><span>目前版本</span><b id="kvVersion">v7</b></div>
+      <div class="toolbar"><button class="btn small" id="updateBtn" type="button">檢查並更新版本</button>
+      <span class="dim small">有新版時會提示重新開啟，不用刪主畫面圖示、不用重裝。</span></div>
     </div>
 
     <div class="card">
@@ -371,7 +387,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
     <div class="card">
       <h2>離線時能做什麼</h2>
       <ul class="plain" style="margin-top:0">
-        <li><b>不用網路：</b>拍照、選照片、讀照片日期與 GPS 座標、燒錄資訊板、逐張下載 JPG、本機相簿、A4 黏貼表 Excel（一頁 10 格）。</li>
+        <li><b>不用網路：</b>拍照、選照片、讀照片日期與 GPS 座標、燒錄資訊板、逐張下載 JPG、本機相簿、A4 黏貼表 Excel（直拍一頁 9 格、橫拍一頁 6 格）。</li>
         <li><b>相簿容量：</b>沒有 10 張之類的張數上限，上限是瀏覽器給這個開啟方式的儲存空間；每張照片存原圖＋燒錄圖兩份，約 1–3 MB。用檔案管理員以 content://／file:// 點開離線單檔版時，瀏覽器可能不給長期儲存，相簿只能暫存（關閉就消失），燒錄失敗時畫面會寫明原因並自動改暫存——這時請馬上下載成品或產生 Excel，不要關閉頁面。長期使用請用公開連結在 Chrome 加入主畫面安裝，容量較大也較穩；成品下載確認後把相簿整批刪除，就能一直用下去。</li>
         <li><b>需要網路：</b>把 GPS 座標查成門牌地址。沒網路時先填座標，回到有訊號處到相簿按「連網補查地址」就會換成地址重新燒錄。</li>
         <li><b>照片去向：</b>只存在這支手機，不上傳。按下載會跳出儲存視窗，可存到手機檔案、相簿或指定資料夾；確認存好後，相簿裡的副本可整批刪除。</li>
@@ -382,6 +398,22 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
       </div>
     </div>
   </section>
+</div>
+
+<!-- 連續拍內建相機 -->
+<div class="modal" id="burstModal" role="dialog" aria-modal="true" aria-labelledby="burstTitle">
+  <div class="sheet">
+    <div class="head"><h2 id="burstTitle">連續拍</h2>
+      <button class="btn small" id="burstClose" type="button">關閉</button></div>
+    <video class="burstvideo" id="burstVideo" autoplay playsinline muted></video>
+    <p class="dim small" id="burstStatus" style="margin:10px 0 0">開啟相機中…</p>
+    <div class="burstbar">
+      <button class="btn" id="burstCancel" type="button">取消捨棄</button>
+      <button class="shutter" id="burstShutter" type="button" aria-label="快門">拍</button>
+      <button class="btn primary" id="burstDone" type="button">完成加入（0 張）</button>
+    </div>
+    <p class="dim small" style="margin:10px 0 0">先存原圖，資訊板回製作頁批次燒錄。按快門當下會記錄時間，並嘗試抓目前定位補地址。</p>
+  </div>
 </div>
 
 <!-- 下載／儲存成品 -->
@@ -433,6 +465,21 @@ function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function pad2(n){return String(n).padStart(2,"0");}
 function todayIso(){var d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+var APP_VERSION="v7";
+function formatCapturedText(epoch){
+  if(!epoch)return "";
+  var d=new Date(epoch);
+  return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+" "+
+    pad2(d.getHours())+":"+pad2(d.getMinutes());
+}
+function photoSortTime(photo){
+  return (photo&&(photo.capturedAt||photo.fileModifiedAt||photo.createdAt))||0;
+}
+function comparePhotoTime(a,b){
+  var d=photoSortTime(a)-photoSortTime(b);
+  if(d)return d;
+  return ((a&&a.id)||0)-((b&&b.id)||0);
+}
 function withTimeout(promise,ms,message){
   return new Promise(function(resolve,reject){
     var t=setTimeout(function(){var e=new Error(message);e.name="TimeoutError";reject(e);},ms);
@@ -510,22 +557,62 @@ function wrapText(ctx,text,maxWidth){
   });
   return lines;
 }
+function drawTimeWatermark(ctx,width,height,fields,options){
+  if(!options||options.timeWatermark===false)return;
+  var text=(fields&&fields.capturedAtText)||"";
+  if(!text&&fields&&fields.capturedAt)text=formatCapturedText(fields.capturedAt);
+  if(!text)return;
+  var margin=Math.round(Math.min(width,height)*0.025);
+  var fontSize=Math.max(26,Math.min(width,height)*0.040);
+  ctx.save();
+  ctx.font="800 "+fontSize+"px "+FONT;
+  var padX=fontSize*0.45,padY=fontSize*0.28;
+  var boxW=ctx.measureText(text).width+padX*2;
+  var boxH=fontSize+padY*2;
+  /* Vertically opposite the board, same side: never the board's corner. */
+  var pos=(options&&options.position)||"bottom-right";
+  var x=pos.endsWith("left")?margin:width-margin-boxW;
+  var y=pos.indexOf("top")===0?height-margin-boxH:margin;
+  ctx.fillStyle="rgba(0,0,0,0.58)";
+  ctx.fillRect(x,y,boxW,boxH);
+  ctx.fillStyle="#ffffff";
+  ctx.textBaseline="top";
+  ctx.fillText(text,x+padX,y+padY);
+  ctx.restore();
+}
 function drawBoard(ctx,width,height,fields,options){
+  options=options||{};
   var rows=boardRows(fields), colors=STYLE_COLORS[options.style]||STYLE_COLORS.white;
   var margin=Math.round(Math.min(width,height)*0.025);
   var maxBoardWidth=width-margin*2;
-  var boardWidth=Math.min(width*0.54*options.scale,maxBoardWidth);
+  var maxBoardHeight=height-margin*2;
+  /* Readability floor: even at the smallest user scale, keep the board
+     font large enough to read after A4 sheet printing. The board grows
+     (up to 92% of photo width) instead of shrinking the type. */
+  var minFont=Math.max(28,Math.min(width,height)*0.047);
+  var boardWidth=Math.min(Math.max(width*0.54*(options.scale||1),minFont*17.5),
+    Math.min(maxBoardWidth,width*0.92));
   boardWidth=Math.max(boardWidth,Math.min(260,maxBoardWidth));
-  var fontSize=Math.max(13,boardWidth/17.5);
-  var lineHeight=fontSize*1.32, padX=fontSize*0.55, padY=fontSize*0.34;
-  var labelWidth=fontSize*4.9;
-  var valueWidth=boardWidth-labelWidth-padX*2;
-  ctx.font="600 "+fontSize+"px "+FONT;
-  var wrapped=rows.map(function(r){return wrapText(ctx,r.value,valueWidth);});
-  var rowHeights=wrapped.map(function(l){return Math.max(1,l.length)*lineHeight+padY*2;});
-  var boardHeight=rowHeights.reduce(function(s,h){return s+h;},0);
-  var x=options.position.endsWith("left")?margin:width-margin-boardWidth;
-  var y=options.position.indexOf("top")===0?margin:height-margin-boardHeight;
+  var fontSize=Math.max(minFont,boardWidth/17.5);
+  boardWidth=Math.min(maxBoardWidth,Math.max(boardWidth,fontSize*17.5));
+  var wrapped,rowHeights,boardHeight,lineHeight,padX,padY,labelWidth;
+  for(var attempt=0;attempt<8;attempt++){
+    lineHeight=fontSize*1.32; padX=fontSize*0.55; padY=fontSize*0.34;
+    labelWidth=fontSize*4.9;
+    var valueWidth=Math.max(fontSize*3,boardWidth-labelWidth-padX*2);
+    ctx.font="600 "+fontSize+"px "+FONT;
+    wrapped=rows.map(function(r){return wrapText(ctx,r.value,valueWidth);});
+    rowHeights=wrapped.map(function(l){return Math.max(1,l.length)*lineHeight+padY*2;});
+    boardHeight=rowHeights.reduce(function(sum,h){return sum+h;},0);
+    if(boardHeight<=maxBoardHeight)break;
+    /* Too tall for the photo: shrink just enough to fit. */
+    var shrink=maxBoardHeight/boardHeight;
+    fontSize*=shrink;
+    boardWidth=Math.max(Math.min(260,maxBoardWidth),boardWidth*shrink);
+  }
+  var pos=options.position||"bottom-right";
+  var x=pos.endsWith("left")?margin:width-margin-boardWidth;
+  var y=pos.indexOf("top")===0?margin:height-margin-boardHeight;
   ctx.save();
   ctx.fillStyle=colors.bg;ctx.fillRect(x,y,boardWidth,boardHeight);
   ctx.fillStyle=colors.labelBg;ctx.fillRect(x,y,labelWidth,boardHeight);
@@ -555,6 +642,7 @@ function drawBoard(ctx,width,height,fields,options){
   ctx.lineWidth=Math.max(2.5,fontSize/9);
   ctx.strokeRect(x,y,boardWidth,boardHeight);
   ctx.restore();
+  drawTimeWatermark(ctx,width,height,fields,options);
 }
 
 /* ================= image loading (downscale-first, dozens-safe) ================= */
@@ -657,7 +745,13 @@ function renderPhoto(bitmap,fields,options){
   return{original:original,burned:burned,thumb:thumb,width:s.width,height:s.height};
 }
 function photoFilename(fields,suffix){
-  var parts=[(fields.project||"").trim()||"施工照片",fields.date,(fields.item||"").trim()]
+  var timePart="";
+  var capturedText=fields.capturedAtText||
+    (fields.capturedAt?formatCapturedText(fields.capturedAt):"");
+  var tm=/ (\d{2}):(\d{2})$/.exec(capturedText||"");
+  if(tm)timePart=tm[1]+tm[2];
+  var parts=[(fields.project||"").trim()||"施工照片",fields.date,timePart,
+    (fields.item||"").trim()]
     .filter(Boolean).join("_").replace(/[\\/:*?"<>|]/g,"-");
   return parts+(suffix||"")+".jpg";
 }
@@ -713,6 +807,15 @@ function parseExifDate(text){
   if(!m||m[1]==="0000"||m[2]==="00"||m[3]==="00")return undefined;
   return m[1]+"-"+m[2]+"-"+m[3];
 }
+function parseExifDateTime(text){
+  var m=/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(text||"");
+  if(!m||m[1]==="0000"||m[2]==="00"||m[3]==="00")return undefined;
+  var y=+m[1],mo=+m[2],d=+m[3],hh=+m[4],mi=+m[5],ss=+m[6];
+  if(mo<1||mo>12||d<1||d>31||hh>23||mi>59||ss>60)return undefined;
+  var epoch=new Date(y,mo-1,d,hh,mi,ss).getTime();
+  return{date:m[1]+"-"+m[2]+"-"+m[3],capturedAt:epoch,
+    capturedAtText:m[1]+"-"+m[2]+"-"+m[3]+" "+m[4]+":"+m[5]};
+}
 function parseTiff(view,base){
   var result={};
   if(base+8>view.byteLength)return result;
@@ -723,12 +826,22 @@ function parseTiff(view,base){
   if(exifU16(t,2)!==42)return result;
   var ifd0=readIfd(t,exifU32(t,4));
   var exifOff=readLong(t,ifd0.get(0x8769));
+  var dateTime=null;
   if(exifOff){
     var exifIfd=readIfd(t,exifOff);
-    result.date=parseExifDate(readAscii(t,exifIfd.get(0x9003)))||
-                parseExifDate(readAscii(t,exifIfd.get(0x9004)));
+    dateTime=parseExifDateTime(readAscii(t,exifIfd.get(0x9003)))||
+             parseExifDateTime(readAscii(t,exifIfd.get(0x9004)));
+    result.date=(dateTime&&dateTime.date)||
+      parseExifDate(readAscii(t,exifIfd.get(0x9003)))||
+      parseExifDate(readAscii(t,exifIfd.get(0x9004)));
   }
-  if(!result.date)result.date=parseExifDate(readAscii(t,ifd0.get(0x0132)));
+  if(!dateTime)dateTime=parseExifDateTime(readAscii(t,ifd0.get(0x0132)));
+  if(!result.date)result.date=(dateTime&&dateTime.date)||
+    parseExifDate(readAscii(t,ifd0.get(0x0132)));
+  if(dateTime){
+    result.capturedAt=dateTime.capturedAt;
+    result.capturedAtText=dateTime.capturedAtText;
+  }
   var gpsOff=readLong(t,ifd0.get(0x8825));
   if(gpsOff){
     var gps=readIfd(t,gpsOff);
@@ -924,19 +1037,42 @@ async function dbSaveSettings(value){
 </script>
 <script>
 "use strict";
-/* ================= A4 photo sheet Excel (.xlsx), template geometry =================
-   Replicates the user's template workbook (Sheet1 left block B:J):
-   A4 portrait, scale 95%, margins 0.7087/0.7480 in, columns B-E and G-J
-   width 9 with F hidden, default row height 16.5pt, font PMingLiU 12.
-   One page = 47 rows: 2 header rows merged B:J, then 5 bands of
-   8 photo rows (merged 4 cols) + 1 caption row, 2 columns = 10 cells.
-   Pages stack vertically in one sheet with manual page breaks and a
-   print area, so printing outputs every page and everything (images,
-   captions, headers) stays editable in Excel. The workbook is written
-   by hand (stored ZIP, no library) so it works fully offline. */
-var XLSX_COL_PX={1:77,2:77,3:77,4:77,5:0,6:77,7:77,8:77,9:77,10:77,11:77};
+/* ================= A4 photo sheet Excel (.xlsx) =================
+   A4 portrait, scale 95%, template margins, font PMingLiU 12.
+   One page = 47 rows: 2 header rows, then 3 bands of 14 photo rows
+   + 1 caption row. A shared 12-column grid (B:M, ~51px each) serves
+   both layouts: portrait photos 3 cols x 3 rows = 9/page (cell
+   204x308px, tall enough for straight shots and a readable board);
+   landscape photos 2 cols x 3 rows = 6/page (cell 306x308px).
+   Pages stack vertically with manual page breaks and a print area;
+   images, captions and headers stay editable in Excel. The workbook
+   is written by hand (stored ZIP, no library) so it works offline. */
+var XLSX_COL_PX={1:51,2:51,3:51,4:51,5:51,6:51,7:51,8:51,9:51,10:51,11:51,12:51,13:17};
 var XLSX_ROW_PX=22;              /* 16.5pt at 96dpi */
-var XLSX_BOX_W=308,XLSX_BOX_H=176; /* 4 cols x 8 rows; col width 9 at PMingLiU 12 = 77px */
+var SHEET_LAYOUTS={
+  portrait:{key:"portrait",cols:3,rows:3,perPage:9,groupCols:4,boxW:204,boxH:308,label:"直拍 3×3"},
+  landscape:{key:"landscape",cols:2,rows:3,perPage:6,groupCols:6,boxW:306,boxH:308,label:"橫拍 2×3"}
+};
+function sheetLayoutFor(photo){
+  return (photo&&photo.width&&photo.height&&photo.width>photo.height)
+    ?SHEET_LAYOUTS.landscape:SHEET_LAYOUTS.portrait;
+}
+/* Group the ordered photos into pages without reordering: a page takes
+   consecutive photos of one orientation up to its capacity, then a new
+   page starts (orientation change or full page). */
+function planSheetPages(ordered){
+  var pages=[],current=null;
+  ordered.forEach(function(photo){
+    var layout=sheetLayoutFor(photo);
+    if(!current||current.layout.key!==layout.key||
+       current.photos.length>=layout.perPage){
+      current={layout:layout,photos:[]};
+      pages.push(current);
+    }
+    current.photos.push(photo);
+  });
+  return pages;
+}
 var EMU_PER_PX=9525;
 function xmlEsc(s){
   return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
@@ -1039,28 +1175,31 @@ function buildSheetXlsx(pages){
     var base=page*47; /* 0-based first row of this page */
     var data=pages[page]||{title:"",subtitle:"",cells:[]};
     if(page>0)breaks.push(base); /* break after row `base` (1-based count) */
-    merges.push("B"+(base+1)+":J"+(base+1));
-    merges.push("B"+(base+2)+":J"+(base+2));
-    for(var band=0;band<5;band++){
-      var photoRow=base+3+band*9;   /* 1-based */
-      var captionRow=photoRow+8;
-      merges.push("B"+photoRow+":E"+(captionRow-1));
-      merges.push("G"+photoRow+":J"+(captionRow-1));
-      merges.push("B"+captionRow+":E"+captionRow);
-      merges.push("G"+captionRow+":J"+captionRow);
+    var layout=data.layout||SHEET_LAYOUTS.portrait;
+    merges.push("B"+(base+1)+":M"+(base+1));
+    merges.push("B"+(base+2)+":M"+(base+2));
+    for(var band=0;band<layout.rows;band++){
+      var photoRow=base+3+band*15;   /* 1-based */
+      var captionRow=photoRow+14;
+      for(var col=0;col<layout.cols;col++){
+        var startLetter=colLetter(1+col*layout.groupCols);
+        var endLetter=colLetter(1+(col+1)*layout.groupCols-1);
+        merges.push(startLetter+photoRow+":"+endLetter+(captionRow-1));
+        merges.push(startLetter+captionRow+":"+endLetter+captionRow);
+      }
     }
     for(var r=1;r<=47;r++){
       var rowNum=base+r;
       var isHeader=(r<=2);
       var cells="";
-      for(var c=1;c<=9;c++){ /* B..J */
+      for(var c=1;c<=12;c++){ /* B..M */
         var ref=colLetter(c)+rowNum;
         var text=null,style=isHeader?2:1;
         if(r===1&&c===1)text=data.title;
         else if(r===2&&c===1)text=data.subtitle;
-        else if(r>=3&&(r-3)%9===8&&(c===1||c===6)){
-          var bandIndex=Math.floor((r-3)/9);
-          var cellIndex=bandIndex*2+(c===1?0:1);
+        else if(r>=3&&(r-3)%15===14&&(c-1)%layout.groupCols===0){
+          var bandIndex=Math.floor((r-3)/15);
+          var cellIndex=bandIndex*layout.cols+Math.floor((c-1)/layout.groupCols);
           var cell=data.cells[cellIndex];
           text=cell?cell.caption:"";
           style=3;
@@ -1072,20 +1211,20 @@ function buildSheetXlsx(pages){
           cells+='<c r="'+ref+'" s="'+style+'"/>';
         }
       }
-      rowXml.push('<row r="'+rowNum+'" spans="2:10" ht="16.5" customHeight="1">'+cells+"</row>");
+      rowXml.push('<row r="'+rowNum+'" spans="2:13" ht="16.5" customHeight="1">'+cells+"</row>");
     }
-    /* Images, left-to-right, top-to-bottom: 10 per page. */
-    for(var i=0;i<10;i++){
+    /* Images, left-to-right, top-to-bottom. */
+    for(var i=0;i<layout.perPage;i++){
       var item=data.cells[i];
       if(!item||!item.bytes)continue;
-      var band2=Math.floor(i/2),right=i%2===1;
-      var startCol=right?6:1;
-      var startRow=base+2+band2*9; /* 0-based */
-      var ratio=Math.min(XLSX_BOX_W/item.width,XLSX_BOX_H/item.height);
+      var band2=Math.floor(i/layout.cols);
+      var startCol=1+(i%layout.cols)*layout.groupCols;
+      var startRow=base+2+band2*15; /* 0-based */
+      var ratio=Math.min(layout.boxW/item.width,layout.boxH/item.height);
       var wPx=Math.max(1,Math.round(item.width*ratio));
       var hPx=Math.max(1,Math.round(item.height*ratio));
-      var offX=Math.round((XLSX_BOX_W-wPx)/2);
-      var offY=Math.round((XLSX_BOX_H-hPx)/2);
+      var offX=Math.round((layout.boxW-wPx)/2);
+      var offY=Math.round((layout.boxH-hPx)/2);
       var end=anchorEnd(startCol,startRow,offX,offY,wPx,hPx);
       images.push({bytes:item.bytes,caption:item.caption||"",
         fromCol:startCol,fromColOff:offX*EMU_PER_PX,
@@ -1099,16 +1238,14 @@ function buildSheetXlsx(pages){
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '+
     'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
     '<sheetPr><pageSetUpPr fitToPage="0"/></sheetPr>'+
-    '<dimension ref="B1:J'+totalRows+'"/>'+
+    '<dimension ref="B1:M'+totalRows+'"/>'+
     '<sheetViews><sheetView tabSelected="1" zoomScale="85" zoomScaleNormal="85" workbookViewId="0">'+
     '<selection activeCell="B1" sqref="B1"/></sheetView></sheetViews>'+
     '<sheetFormatPr defaultRowHeight="16.5"/>'+
     "<cols>"+
     '<col min="1" max="1" width="6.25" customWidth="1"/>'+
-    '<col min="2" max="5" width="9" customWidth="1"/>'+
-    '<col min="6" max="6" width="0" hidden="1" customWidth="1"/>'+
-    '<col min="7" max="10" width="9" customWidth="1"/>'+
-    '<col min="11" max="11" width="2" customWidth="1"/>'+
+    '<col min="2" max="13" width="6" customWidth="1"/>'+
+    '<col min="14" max="14" width="2" customWidth="1"/>'+
     "</cols>"+
     "<sheetData>"+rowXml.join("")+"</sheetData>"+
     '<mergeCells count="'+merges.length+'">'+
@@ -1187,7 +1324,7 @@ function buildSheetXlsx(pages){
     '<sheets><sheet name="黏貼表" sheetId="1" r:id="rId1"/></sheets>'+
     "<definedNames>"+
     '<definedName name="_xlnm.Print_Area" localSheetId="0">'+
-    "'黏貼表'!$B$1:$J$"+totalRows+"</definedName></definedNames>"+
+    "'黏貼表'!$B$1:$M$"+totalRows+"</definedName></definedNames>"+
     '<calcPr calcId="191029"/></workbook>';
   var files=[
     {name:"[Content_Types].xml",data:
@@ -1245,7 +1382,7 @@ function buildSheetXlsx(pages){
 /* ================= app state ================= */
 var fields={project:"",date:todayIso(),dateFormat:"roc",address:"",
   location:"",item:"",note:""};
-var options={position:"bottom-right",style:"white",scale:1};
+var options={position:"bottom-right",style:"white",scale:1,timeWatermark:true};
 var queue=[];            /* {key,file,fingerprint,thumbUrl,date,address,lat,lng,ownFields,error} */
 var selectedKey="";
 var photos=[];           /* album rows from IndexedDB */
@@ -1259,10 +1396,14 @@ var autoAddress="";      /* last auto-filled common address (manual edits win) *
 var settingsTimer=null;
 
 function effectiveFields(item){
-  if(item.ownFields)return Object.assign({},item.ownFields);
-  var f=Object.assign({},fields);
-  if(item.date)f.date=item.date;
-  if(item.address!=null)f.address=item.address;
+  var f=item.ownFields?Object.assign({},item.ownFields):Object.assign({},fields);
+  if(!item.ownFields){
+    if(item.date)f.date=item.date;
+    if(item.address!=null)f.address=item.address;
+  }
+  /* Capture time belongs to the photo itself, never to the batch form. */
+  f.capturedAt=item.capturedAt||null;
+  f.capturedAtText=item.capturedAtText||"";
   return f;
 }
 function selectedItem(){
@@ -1271,11 +1412,14 @@ function selectedItem(){
 function saveSettingsSoon(){
   clearTimeout(settingsTimer);
   settingsTimer=setTimeout(function(){
-    dbSaveSettings({
+    var savedSettings={
       project:fields.project,dateFormat:fields.dateFormat,location:fields.location,
       item:fields.item,note:fields.note,address:fields.address,
-      position:options.position,style:options.style,scale:options.scale
-    }).catch(function(){});
+      position:options.position,style:options.style,scale:options.scale,
+      timeWatermark:options.timeWatermark
+    };
+    try{localStorage.setItem("board-settings",JSON.stringify(savedSettings));}catch(e){}
+    dbSaveSettings(savedSettings).catch(function(){});
   },400);
 }
 
@@ -1323,6 +1467,7 @@ function syncFormFromState(){
   syncSeg("dateFormatSeg",fields.dateFormat);
   syncSeg("posGrid",options.position);
   syncSeg("styleSeg",options.style);
+  syncSeg("timeWatermarkSeg",options.timeWatermark?"on":"off");
 }
 function bindForm(){
   $("f-project").addEventListener("input",function(e){fields.project=e.target.value;onFieldsChanged();});
@@ -1353,6 +1498,8 @@ function bindForm(){
     function(v){options.position=v;onFieldsChanged();});
   bindSeg("styleSeg",function(){return options.style;},
     function(v){options.style=v;onFieldsChanged();});
+  bindSeg("timeWatermarkSeg",function(){return options.timeWatermark?"on":"off";},
+    function(v){options.timeWatermark=(v==="on");onFieldsChanged();});
 }
 var previewTimer=null;
 function onFieldsChanged(){
@@ -1370,7 +1517,8 @@ async function drawPreview(){
     previewBitmap=null;previewKey="";
     canvas.width=1200;canvas.height=900;
     drawDemoScene(ctx,1200,900);
-    drawBoard(ctx,1200,900,fields,options);
+    drawBoard(ctx,1200,900,Object.assign({},fields,
+      {capturedAtText:formatCapturedText(Date.now())}),options);
     $("previewHint").textContent="範例預覽：選照片後會換成你的照片。";
     return;
   }
@@ -1418,16 +1566,17 @@ function drawDemoScene(ctx,w,h){
 /* ================= queue: add photos (dozens-safe, sequential) ================= */
 $("cameraInput").addEventListener("change",function(e){addFiles(e.target.files);e.target.value="";});
 $("albumInput").addEventListener("change",function(e){addFiles(e.target.files);e.target.value="";});
-async function addFiles(fileList){
+async function addFiles(fileList,metaList){
   if(!fileList||fileList.length===0)return;
   var picked=Array.from(fileList).filter(function(f){return f.type.indexOf("image/")===0;});
   if(picked.length===0){notice("沒有讀到圖片檔，請重新選擇照片。");return;}
   var known=new Set(queue.map(function(q){return q.fingerprint;}));
   var fresh=[],dup=0;
-  picked.forEach(function(f){
+  picked.forEach(function(f,index){
     var fp=f.name+"|"+f.size+"|"+f.lastModified;
     if(known.has(fp))dup++;
-    else{known.add(fp);fresh.push({file:f,fingerprint:fp});}
+    else{known.add(fp);fresh.push({file:f,fingerprint:fp,
+      meta:(metaList&&metaList[index])||null});}
   });
   if(fresh.length===0){notice("這 "+dup+" 張都已經在清單裡，沒有重複加入。");return;}
   var token=progressStart("讀取照片中",fresh.length);
@@ -1438,12 +1587,18 @@ async function addFiles(fileList){
     try{
       var thumbBlob=await withTimeout(makeThumbnailBlob(entry.file),30000,"照片讀取逾時");
       var exif=await readPhotoExif(entry.file);
+      var meta=entry.meta||{};
+      var capturedAt=meta.capturedAt||exif.capturedAt||null;
       added.push({
         key:uid(),file:entry.file,fingerprint:entry.fingerprint,
         thumbUrl:URL.createObjectURL(thumbBlob),
-        date:exif.date||fields.date||todayIso(),
-        address:null,lat:exif.latitude!=null?exif.latitude:null,
-        lng:exif.longitude!=null?exif.longitude:null,
+        date:meta.date||exif.date||fields.date||todayIso(),
+        address:null,
+        lat:meta.lat!=null?meta.lat:(exif.latitude!=null?exif.latitude:null),
+        lng:meta.lng!=null?meta.lng:(exif.longitude!=null?exif.longitude:null),
+        capturedAt:capturedAt,
+        capturedAtText:meta.capturedAtText||exif.capturedAtText||"",
+        fileModifiedAt:entry.file.lastModified||null,
         ownFields:null,error:""
       });
     }catch(e){failed++;}
@@ -1452,8 +1607,9 @@ async function addFiles(fileList){
   }
   progressDone();
   if(added.length===0){notice("照片讀取失敗，請換一張試試。");return;}
+  added.sort(comparePhotoTime);
   var firstNew=added[0];
-  queue=queue.concat(added);
+  queue=queue.concat(added).sort(comparePhotoTime);
   if(!queue.find(function(q){return q.key===selectedKey;}))selectedKey=firstNew.key;
   /* Adopt the first photo's capture date as the batch date when the
      queue was empty, matching the online version's behaviour. */
@@ -1604,6 +1760,9 @@ async function burnOnePhoto(item,batchId,index){
         project:f.project,date:f.date,dateFormat:f.dateFormat,address:f.address,
         location:f.location,item:f.item,note:f.note,
         position:options.position,style:options.style,scale:options.scale,
+        timeWatermark:options.timeWatermark,
+        capturedAt:item.capturedAt||null,capturedAtText:item.capturedAtText||"",
+        fileModifiedAt:item.fileModifiedAt||null,
         lat:item.lat,lng:item.lng,width:rendered.width,height:rendered.height,
         originalBlob:originalBlob,burnedBlob:burnedBlob,thumbBlob:thumbBlob,
         createdAt:Date.now()+index
@@ -1927,7 +2086,7 @@ function groupBatches(list){
     map.get(key).push(p);
   });
   var batches=Array.from(map.entries()).map(function(entry){
-    var ps=entry[1].slice().sort(function(a,b){return a.id-b.id;});
+    var ps=entry[1].slice().sort(comparePhotoTime);
     return{id:entry[0],photos:ps,project:ps[0].project||"",
       date:ps[0].date||"",item:ps[0].item||"",createdAt:ps[0].createdAt||0};
   });
@@ -2101,8 +2260,10 @@ async function reburnPhotos(list,mutate,label){
       var bitmap=await withTimeout(loadBitmap(p.originalBlob),60000,"照片讀取逾時");
       var rendered;
       try{
+        p.timeWatermark=options.timeWatermark;
         rendered=renderPhoto(bitmap,p,
-          {position:p.position,style:p.style,scale:p.scale});
+          {position:p.position,style:p.style,scale:p.scale,
+           timeWatermark:options.timeWatermark});
       }finally{bitmap.close();}
       p.burnedBlob=await canvasToJpegBlob(rendered.burned,0.92);
       p.thumbBlob=await canvasToJpegBlob(rendered.thumb,0.72);
@@ -2197,7 +2358,8 @@ function drawEditPreview(){
   canvas.width=s.width;canvas.height=s.height;
   ctx.drawImage(editBitmap,0,0,s.width,s.height);
   var opts=editTarget&&editTarget.kind==="album"
-    ?{position:editTarget.photo.position,style:editTarget.photo.style,scale:editTarget.photo.scale}
+    ?{position:editTarget.photo.position,style:editTarget.photo.style,
+      scale:editTarget.photo.scale,timeWatermark:options.timeWatermark}
     :options;
   drawBoard(ctx,s.width,s.height,editFields,opts);
 }
@@ -2263,7 +2425,7 @@ $("editReset").addEventListener("click",function(){
   }
 });
 
-/* ================= sheet (A4 10-cell Excel, template format) ================= */
+/* ================= sheet (A4 Excel: portrait 3x3 / landscape 2x3) ================= */
 $("sheetFilter").addEventListener("change",renderSheet);
 bindSeg("sheetCaptionSeg",function(){return sheetCaptionMode;},
   function(v){sheetCaptionMode=v;renderSheet();});
@@ -2273,7 +2435,7 @@ $("sheetTitle").addEventListener("input",function(){
 function sheetList(){
   var filter=$("sheetFilter").value;
   var list=filter?photos.filter(function(p){return (p.project||"").trim()===filter;}):photos.slice();
-  return list.sort(function(a,b){return a.id-b.id;});
+  return list.sort(comparePhotoTime);
 }
 function orderedSheetPhotos(){
   return sheetOrder.map(function(id){return findPhoto(id);})
@@ -2295,10 +2457,14 @@ function renderSheetPreview(ordered){
   });
   var subtitle=projects.length===1?projects[0]
     :(projects.length>1?projects[0]+" 等 "+projects.length+" 個工程":"");
+  var plan=planSheetPages(ordered);
+  var firstPage=plan[0]||{layout:SHEET_LAYOUTS.portrait,photos:[]};
+  var layout=firstPage.layout;
   var cells="";
-  for(var i=0;i<10;i++){
-    var p=ordered[i];
-    cells+='<div class="a4cell"><div class="a4img">'+
+  for(var i=0;i<layout.perPage;i++){
+    var p=firstPage.photos[i];
+    cells+='<div class="a4cell"><div class="a4img" style="aspect-ratio:'+
+      layout.boxW+"/"+layout.boxH+'">'+
       (p?'<img src="'+photoUrls.get(p.id).thumb+'" alt="" />'
         :'<span class="a4num">第 '+(i+1)+' 格（空）</span>')+
       '</div><div class="a4cap">'+(p?esc(captionFor(p)):"")+"</div></div>";
@@ -2306,12 +2472,12 @@ function renderSheetPreview(ordered){
   $("sheetPreview").innerHTML='<div class="a4preview">'+
     '<div class="a4head">'+esc(title)+"</div>"+
     '<div class="a4head">'+esc(subtitle||"（工程名稱）")+"</div>"+
-    '<div class="a4grid">'+cells+"</div></div>";
-  var pageCount=Math.ceil(ordered.length/10);
+    '<div class="a4grid" style="grid-template-columns:repeat('+
+    layout.cols+',1fr)">'+cells+"</div></div>";
   $("sheetPreviewNote").textContent=ordered.length===0
-    ?"勾選照片後，這裡會照順序排第一頁給你確認。"
-    :"已選 "+ordered.length+" 張，Excel 共 "+pageCount+
-     " 頁（每頁 10 格，照黃色號碼順序左到右、上到下）。"+
+    ?"勾選照片後，這裡會照順序排第一頁給你確認（直拍 3×3、橫拍 2×3 自動判斷）。"
+    :"已選 "+ordered.length+" 張，Excel 共 "+plan.length+
+     " 頁（第一頁"+layout.label+"，照黃色號碼順序左到右、上到下；方向不同自動換頁）。"+
      "表頭第二列是工程名稱，說明欄文字都可以在 Excel 裡再改。";
 }
 function renderSheet(){
@@ -2322,7 +2488,7 @@ function renderSheet(){
   sheetSelected=new Set(sheetOrder);
   var ordered=orderedSheetPhotos();
   $("sheetCount").textContent="已選 "+sheetOrder.length+" 張・共 "+
-    Math.ceil(sheetOrder.length/10)+" 頁";
+    planSheetPages(ordered).length+" 頁";
   renderSheetPreview(ordered);
   if(photos.length===0){
     box.innerHTML='<div class="card empty"><div class="big">還沒有照片可以做黏貼表</div>'+
@@ -2380,13 +2546,10 @@ $("sheetSelectNone").addEventListener("click",function(){
 });
 $("sheetSortDate").addEventListener("click",function(){
   sheetOrder.sort(function(a,b){
-    var pa=findPhoto(a),pb=findPhoto(b);
-    if(!pa||!pb)return 0;
-    if(pa.date!==pb.date)return pa.date<pb.date?-1:1;
-    return pa.id-pb.id;
+    return comparePhotoTime(findPhoto(a),findPhoto(b));
   });
   renderSheet();
-  notice("已照施工日期重新排序，黃色號碼就是新順序。");
+  notice("已照拍攝時間重新排序（無拍攝時間者用檔案時間），黃色號碼就是新順序。");
 });
 $("sheetExcelBtn").addEventListener("click",async function(){
   var list=orderedSheetPhotos();
@@ -2399,7 +2562,8 @@ $("sheetExcelBtn").addEventListener("click",async function(){
   });
   var subtitle=projects.length===1?projects[0]
     :(projects.length>1?projects[0]+" 等 "+projects.length+" 個工程":"");
-  var totalPages=Math.ceil(list.length/10);
+  var pagePlan=planSheetPages(list);
+  var totalPages=pagePlan.length;
   var token=progressStart("產出黏貼表 Excel 中",list.length);
   try{
     var cells=[];
@@ -2417,7 +2581,7 @@ $("sheetExcelBtn").addEventListener("click",async function(){
         canvas=makeCanvas(s.width,s.height);
         canvas.getContext("2d").drawImage(bitmap,0,0,s.width,s.height);
         var blob=await canvasToJpegBlob(canvas,0.86);
-        cells.push({caption:captionFor(p),
+        cells.push({photoId:p.id,caption:captionFor(p),
           bytes:new Uint8Array(await blob.arrayBuffer()),
           width:s.width,height:s.height});
       }finally{
@@ -2427,11 +2591,11 @@ $("sheetExcelBtn").addEventListener("click",async function(){
       progressUpdate("產出黏貼表 Excel 中",i+1,list.length);
       await sleep(0);
     }
-    var pages=[];
-    for(var pg=0;pg<totalPages;pg++){
-      pages.push({title:title,subtitle:subtitle,
-        cells:cells.slice(pg*10,pg*10+10)});
-    }
+    var cellById=new Map(cells.map(function(c){return [c.photoId,c];}));
+    var pages=pagePlan.map(function(page){
+      return{title:title,subtitle:subtitle,layout:page.layout,
+        cells:page.photos.map(function(ph){return cellById.get(ph.id);})};
+    });
     var xlsx=buildSheetXlsx(pages);
     progressDone();
     var project=(projects[0]||"施工照片").trim();
@@ -2439,7 +2603,7 @@ $("sheetExcelBtn").addEventListener("click",async function(){
       .replace(/[\\/:*?"<>|]/g,"-");
     presentDownloadCenter([{blob:xlsx,name:filename}],"下載黏貼表 Excel");
     notice("黏貼表 Excel 已產生（"+list.length+" 張、"+totalPages+
-      " 頁，每頁 10 格），在跳出的視窗選儲存方式。圖片、說明欄、表頭都可以在 Excel 裡再修改。");
+      " 頁，直拍 3×3／橫拍 2×3 自動分頁），在跳出的視窗選儲存方式。圖片、說明欄、表頭都可以在 Excel 裡再修改。");
   }catch(e){
     progressDone();
     notice(e.message==="已取消"?"已取消產生黏貼表。"
@@ -2447,9 +2611,126 @@ $("sheetExcelBtn").addEventListener("click",async function(){
   }
 });
 
+/* ================= continuous burst camera (built-in) =================
+   Native capture input stays untouched. Burst mode keeps the camera
+   open for patrol shooting: shutter records capture time, GPS is
+   requested once and attached to shots, originals join the queue and
+   boards are burned later in batch on the make tab. */
+var burstStream=null,burstShots=[],burstCoords=null,burstBusy=false;
+function burstStatus(msg){$("burstStatus").textContent=msg;}
+function burstRefresh(){
+  $("burstDone").textContent="完成加入（"+burstShots.length+" 張）";
+  $("burstDone").disabled=burstShots.length===0;
+}
+function stopBurstStream(){
+  if(burstStream){
+    burstStream.getTracks().forEach(function(t){t.stop();});
+    burstStream=null;
+  }
+  var video=$("burstVideo");
+  if(video)video.srcObject=null;
+}
+function closeBurst(){
+  stopBurstStream();
+  $("burstModal").classList.remove("show");
+  document.body.style.overflow="";
+}
+async function openBurst(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    notice("這台裝置不支援內建連續拍，請用原本的「拍照」鍵。");
+    return;
+  }
+  burstShots=[];burstCoords=null;burstBusy=false;
+  burstRefresh();
+  $("burstModal").classList.add("show");
+  document.body.style.overflow="hidden";
+  burstStatus("開啟相機中…請允許相機權限。");
+  if("geolocation" in navigator){
+    navigator.geolocation.getCurrentPosition(function(pos){
+      burstCoords={lat:pos.coords.latitude,lng:pos.coords.longitude};
+      burstShots.forEach(function(shot){
+        if(shot.meta.lat==null){shot.meta.lat=burstCoords.lat;shot.meta.lng=burstCoords.lng;}
+      });
+      burstStatus("定位已取得。連按快門拍，拍完按「完成加入」。已拍 "+burstShots.length+" 張。");
+    },function(){/* GPS is best-effort; address can be filled later. */},
+    {enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  }
+  try{
+    burstStream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:"environment"},
+        width:{ideal:1920},height:{ideal:1080}},
+      audio:false
+    });
+    var video=$("burstVideo");
+    video.srcObject=burstStream;
+    await video.play();
+    burstStatus("相機已開啟。連按快門拍，拍完按「完成加入」。");
+  }catch(e){
+    burstStatus("相機開啟失敗或未授權，請允許相機權限，或關閉後用原本的「拍照」鍵。");
+    notice("連續拍相機開啟失敗，請確認相機權限，或用原本的拍照鍵。");
+  }
+}
+async function burstShutter(){
+  var video=$("burstVideo");
+  if(burstBusy||!burstStream||!video.videoWidth){
+    if(!burstStream)burstStatus("相機還沒開啟，請稍等或確認權限。");
+    return;
+  }
+  burstBusy=true;
+  var capturedAt=Date.now();
+  try{
+    var canvas=makeCanvas(video.videoWidth,video.videoHeight);
+    canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+    var blob=await canvasToJpegBlob(canvas,0.9);
+    canvas.width=0;canvas.height=0;
+    var name="連續拍_"+formatCapturedText(capturedAt).replace(/[-: ]/g,"")+
+      "_"+String(burstShots.length+1).padStart(3,"0")+".jpg";
+    burstShots.push({
+      file:new File([blob],name,{type:"image/jpeg",lastModified:capturedAt}),
+      meta:{capturedAt:capturedAt,
+        capturedAtText:formatCapturedText(capturedAt),
+        date:todayIso(),
+        lat:burstCoords?burstCoords.lat:null,
+        lng:burstCoords?burstCoords.lng:null}
+    });
+    burstRefresh();
+    burstStatus("已拍 "+burstShots.length+" 張（"+
+      formatCapturedText(capturedAt)+"）。繼續按快門，或按「完成加入」。");
+  }catch(e){
+    burstStatus("這一張拍攝失敗，請再按一次快門。");
+  }finally{burstBusy=false;}
+}
+$("burstOpenBtn").addEventListener("click",openBurst);
+$("burstShutter").addEventListener("click",burstShutter);
+$("burstClose").addEventListener("click",function(){
+  if(burstShots.length&&!confirm("已拍 "+burstShots.length+" 張還沒加入，關閉會捨棄。確定關閉？"))return;
+  burstShots=[];closeBurst();
+});
+$("burstCancel").addEventListener("click",function(){
+  burstShots=[];closeBurst();notice("連續拍已取消，沒有加入照片。");
+});
+$("burstDone").addEventListener("click",async function(){
+  if(burstShots.length===0)return;
+  var shots=burstShots.slice();
+  burstShots=[];closeBurst();
+  await addFiles(shots.map(function(x){return x.file;}),
+    shots.map(function(x){return x.meta;}));
+});
+
 /* ================= install / offline ================= */
 var deferredInstallPrompt=null;
 var swState="檢查中";
+var swRegistration=null;
+var updateReloadArmed=false;
+function refreshInstallVisibility(){
+  var standalone=isStandalone();
+  $("installBtnTop").classList.toggle("hidden",standalone);
+  $("installTabBtn").classList.toggle("hidden",standalone);
+  if(standalone&&!$("tab-install").classList.contains("hidden"))
+    switchTab("make");
+  $("versionPill").textContent="版本 "+APP_VERSION;
+  var kv=$("kvVersion");if(kv)kv.textContent=APP_VERSION;
+}
 window.addEventListener("beforeinstallprompt",function(e){
   e.preventDefault();
   deferredInstallPrompt=e;
@@ -2457,6 +2738,7 @@ window.addEventListener("beforeinstallprompt",function(e){
 window.addEventListener("appinstalled",function(){
   deferredInstallPrompt=null;
   notice("已安裝到手機，之後從主畫面圖示開啟，離線也能用。");
+  refreshInstallVisibility();
   refreshInstallInfo();
 });
 function isStandalone(){
@@ -2468,6 +2750,7 @@ function isFileMode(){
     location.protocol==="blob:";
 }
 function refreshNetStatus(){
+  refreshInstallVisibility();
   var online=navigator.onLine;
   $("netPill").classList.toggle("offline",!online);
   $("netText").textContent=online?"連線中":"離線中・照樣可用";
@@ -2502,6 +2785,63 @@ async function refreshInstallInfo(){
     }catch(e){$("kvStorage").textContent="—";}
   }else $("kvStorage").textContent="—";
 }
+function promptReloadForUpdate(worker){
+  if(confirm("有新版本，現在重新開啟更新嗎？（不用刪主畫面圖示）")){
+    updateReloadArmed=true;
+    if(worker)worker.postMessage({type:"SKIP_WAITING"});
+    setTimeout(function(){location.reload();},1200);
+  }else{
+    notice("新版本已下載，下次重新開啟 app 就會更新。");
+  }
+}
+async function checkForUpdate(){
+  var btns=[$("updateBtnTop"),$("updateBtn")];
+  btns.forEach(function(b){if(b){b.disabled=true;b.textContent="檢查中…";}});
+  try{
+    if(isFileMode()){
+      notice("目前是離線單檔版 "+APP_VERSION+"。更新方式：連網開公開連結版，到「安裝／離線」重新下載離線單檔版，刪掉舊檔用新檔。");
+      return;
+    }
+    if(!("serviceWorker" in navigator)){
+      notice("此瀏覽器不支援自動更新，請重新整理頁面取得最新版。");
+      return;
+    }
+    if(!swRegistration)await registerServiceWorker();
+    var reg=swRegistration||
+      await navigator.serviceWorker.getRegistration();
+    if(!reg){
+      notice("更新檢查尚未就緒，請連網重新開啟一次再檢查。");
+      return;
+    }
+    if(reg.waiting){promptReloadForUpdate(reg.waiting);return;}
+    var found=new Promise(function(resolve){
+      var settled=false;
+      function done(v){if(!settled){settled=true;resolve(v);}}
+      reg.addEventListener("updatefound",function(){
+        var worker=reg.installing;
+        if(!worker){done(null);return;}
+        worker.addEventListener("statechange",function(){
+          if(worker.state==="installed")done(worker);
+          if(worker.state==="redundant")done(null);
+        });
+      },{once:true});
+      setTimeout(function(){done(reg.waiting||null);},8000);
+    });
+    await reg.update();
+    var worker=await found;
+    if(worker||reg.waiting)promptReloadForUpdate(worker||reg.waiting);
+    else notice("已是最新版本（"+APP_VERSION+"）。");
+  }catch(e){
+    notice("更新檢查失敗，請確認網路後再按一次。");
+  }finally{
+    btns.forEach(function(b){
+      if(b){b.disabled=false;
+        b.textContent=(b.id==="updateBtn"?"檢查並更新版本":"檢查更新");}
+    });
+  }
+}
+$("updateBtnTop").addEventListener("click",checkForUpdate);
+$("updateBtn").addEventListener("click",checkForUpdate);
 async function handleInstall(){
   if(isStandalone()){notice("已經安裝好了，從主畫面圖示開啟即可。");return;}
   if(deferredInstallPrompt){
@@ -2556,7 +2896,11 @@ function buildStandaloneHtml(seedJson){
   if(clone.querySelector("body"))clone.querySelector("body").removeAttribute("style");
   qa(".tabs button").forEach(function(b){
     b.setAttribute("aria-selected",b.dataset.tab==="make"?"true":"false");
+    b.classList.remove("hidden");
   });
+  var installTop=q("#installBtnTop");if(installTop)installTop.classList.remove("hidden");
+  var versionPill=q("#versionPill");if(versionPill)versionPill.textContent="版本 "+APP_VERSION;
+  var kvVersion=q("#kvVersion");if(kvVersion)kvVersion.textContent=APP_VERSION;
   ["make","album","sheet","install"].forEach(function(t){
     var el=q("#tab-"+t);if(el)el.classList.toggle("hidden",t!=="make");
   });
@@ -2572,6 +2916,12 @@ function buildStandaloneHtml(seedJson){
   qa("#sheetCaptionSeg button").forEach(function(b){
     b.setAttribute("aria-pressed",b.dataset.v==="auto"?"true":"false");
   });
+  qa("#timeWatermarkSeg button").forEach(function(b){
+    b.setAttribute("aria-pressed",b.dataset.v==="on"?"true":"false");
+  });
+  var burstModal=q("#burstModal");if(burstModal)burstModal.classList.remove("show");
+  var burstStatus=q("#burstStatus");if(burstStatus)burstStatus.textContent="開啟相機中…";
+  var burstDone=q("#burstDone");if(burstDone)burstDone.textContent="完成加入（0 張）";
   var scale=q("#f-scale");if(scale)scale.setAttribute("value","100");
   var scaleVal=q("#scaleVal");if(scaleVal)scaleVal.textContent="100%";
   qa("button[disabled]").forEach(function(b){b.removeAttribute("disabled");});
@@ -2600,7 +2950,8 @@ $("downloadStandaloneBtn").addEventListener("click",function(){
   var seed=JSON.stringify({
     project:fields.project,dateFormat:fields.dateFormat,address:fields.address,
     location:fields.location,item:fields.item,note:fields.note,
-    position:options.position,style:options.style,scale:options.scale
+    position:options.position,style:options.style,scale:options.scale,
+    timeWatermark:options.timeWatermark
   }).replace(/</g,"\\u003c");
   var html=buildStandaloneHtml(seed);
   presentDownloadCenter(
@@ -2634,6 +2985,7 @@ async function registerServiceWorker(){
   var inAssets=/\/assets\/[^/]*$/.test(location.pathname);
   try{
     var reg=await navigator.serviceWorker.register(inAssets?"sw.js":"assets/sw.js");
+    swRegistration=reg;
     swState="已啟用（範圍 "+reg.scope+"），安裝後從主畫面開啟可離線";
   }catch(e){
     swState="此開啟方式無法啟用離線快取，請用方法一離線單檔版";
@@ -2641,13 +2993,22 @@ async function registerServiceWorker(){
   refreshInstallInfo();
 }
 
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("controllerchange",function(){
+    if(updateReloadArmed)location.reload();
+  });
+}
+
 /* ================= init ================= */
 (async function init(){
   bindForm();
+  refreshInstallVisibility();
   refreshNetStatus();
   var seed=window.__BOARD_SEED__||null;
   /* On-device settings win; the seed only fills a fresh offline copy. */
-  var saved=await dbGetSettings().catch(function(){return null;})||seed;
+  var localSaved=null;
+  try{localSaved=JSON.parse(localStorage.getItem("board-settings")||"null");}catch(e){}
+  var saved=await dbGetSettings().catch(function(){return null;})||localSaved||seed;
   if(saved){
     ["project","dateFormat","address","location","item","note"].forEach(function(k){
       if(saved[k]!=null)fields[k]=saved[k];
@@ -2655,6 +3016,7 @@ async function registerServiceWorker(){
     if(saved.position)options.position=saved.position;
     if(saved.style)options.style=saved.style;
     if(saved.scale)options.scale=saved.scale;
+    if(saved.timeWatermark!=null)options.timeWatermark=!!saved.timeWatermark;
     if(fields.address)autoAddress=fields.address;
   }
   fields.date=todayIso();
@@ -2664,7 +3026,7 @@ async function registerServiceWorker(){
   await reloadPhotos();
   renderAlbum();
   /* Default sheet selection: everything in the album, oldest first. */
-  sheetOrder=photos.slice().sort(function(a,b){return a.id-b.id;})
+  sheetOrder=photos.slice().sort(comparePhotoTime)
     .map(function(p){return p.id;});
   sheetSelected=new Set(sheetOrder);
   renderSheet();
