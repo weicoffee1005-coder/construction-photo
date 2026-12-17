@@ -118,6 +118,7 @@ input[type="checkbox"]{width:22px;height:22px;accent-color:#d9ad00;flex:none}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
 .toolbar .spacer{flex:1}
 .modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:none;overflow-y:auto;
+  height:100vh;height:100dvh;
   padding:14px 10px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .modal.show{display:block}
 .modal .sheet{max-width:680px;margin:0 auto;background:var(--surface);border-radius:16px;padding:18px}
@@ -159,7 +160,28 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
   padding:3px 4px;min-height:24px;word-break:break-all;line-height:1.35}
 .a4cell .a4num{color:#888;font-size:12px}
 .burststage{overflow:hidden;border-radius:12px;background:#000}
-.burstvideo{width:100%;max-height:62vh;background:#000;display:block;object-fit:contain;transform-origin:center}
+.burstvideo{width:100%;height:100%;background:#000;display:block;object-fit:contain;transform-origin:center}
+#burstModal{padding:0;overflow:hidden}
+#burstModal .sheet{max-width:none;height:100%;margin:0;border-radius:0;
+  display:flex;flex-direction:column;
+  padding:calc(10px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px))
+          calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
+#burstModal .head{flex:none;width:100%;max-width:680px;margin:0 auto 8px}
+#burstModal .burststage{flex:1 1 auto;min-height:0}
+#burstModal .zoombar,#burstModal .burstbar{flex:none;width:100%;max-width:680px;margin-left:auto;margin-right:auto}
+#burstModal p{flex:none;width:100%;max-width:680px;margin-left:auto;margin-right:auto}
+@media(orientation:landscape) and (max-height:560px){
+  #burstModal .sheet{padding-top:calc(6px + env(safe-area-inset-top,0px));
+    padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  #burstModal .head{margin-bottom:6px}
+  #burstModal .head h2{font-size:16px}
+  #burstModal .zoombar{margin-top:6px}
+  #burstModal .zoombar button{min-height:36px;padding:4px 12px}
+  #burstStatus{margin-top:6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #burstModal .burstbar{margin-top:6px}
+  #burstModal .shutter{width:60px;height:60px;border-width:5px}
+  #burstModal .sheet>p:last-child{display:none}
+}
 .zoombar{display:flex;gap:8px;justify-content:center;margin-top:12px}
 .zoombar button{min-width:76px}
 .zoombar button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
@@ -179,7 +201,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
       <span class="pill" id="netPill"><span class="dot"></span><span id="netText">連線中</span></span>
       <span class="pill" id="modePill">本機處理</span>
       <span class="spacer"></span>
-      <span class="pill" id="versionPill">版本 v10</span>
+      <span class="pill" id="versionPill">版本 v11</span>
       <button class="btn small" id="updateBtnTop" type="button">檢查更新</button>
       <button class="btn small primary" id="installBtnTop" type="button">安裝到手機</button>
     </div>
@@ -369,7 +391,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
       <div class="kv"><span>離線快取</span><b id="kvSw">檢查中</b></div>
       <div class="kv"><span>本機相簿</span><b id="kvAlbum">—</b></div>
       <div class="kv"><span>手機儲存空間</span><b id="kvStorage">—</b></div>
-      <div class="kv"><span>目前版本</span><b id="kvVersion">v10</b></div>
+      <div class="kv"><span>目前版本</span><b id="kvVersion">v11</b></div>
       <div class="toolbar"><button class="btn small" id="updateBtn" type="button">檢查並更新版本</button>
       <span class="dim small">有新版時會提示重新開啟，不用刪主畫面圖示、不用重裝。</span></div>
     </div>
@@ -403,6 +425,7 @@ ul.plain{margin:8px 0;padding-left:20px;line-height:1.85}
         <li><b>不用網路：</b>拍照、選照片、讀照片日期與 GPS 座標、燒錄資訊板、逐張下載 JPG、本機相簿、A4 黏貼表 Excel（直拍一頁 9 格、橫拍一頁 6 格）。</li>
         <li><b>相簿容量：</b>沒有 10 張之類的張數上限，上限是瀏覽器給這個開啟方式的儲存空間；每張照片存原圖＋燒錄圖兩份，約 1–3 MB。用檔案管理員以 content://／file:// 點開離線單檔版時，瀏覽器可能不給長期儲存，相簿只能暫存（關閉就消失），燒錄失敗時畫面會寫明原因並自動改暫存——這時請馬上下載成品或產生 Excel，不要關閉頁面。長期使用請用公開連結在 Chrome 加入主畫面安裝，容量較大也較穩；成品下載確認後把相簿整批刪除，就能一直用下去。</li>
         <li><b>需要網路：</b>把 GPS 座標查成門牌地址。沒網路時先填座標，回到有訊號處到相簿按「連網補查地址」就會換成地址重新燒錄。</li>
+        <li><b>切換 app 不遺失：</b>連續拍每按一次快門、待處理清單每加入一張，就立刻存進手機本機資料庫；切去 LINE 或接電話再回來，相機會自動重新開啟，照片都還在。重新開啟 app 也會還原未燒錄的照片。</li>
         <li><b>照片去向：</b>只存在這支手機，不上傳。按下載會跳出儲存視窗，可存到手機檔案、相簿或指定資料夾；確認存好後，相簿裡的副本可整批刪除。</li>
         <li><b>下載找不到檔案時：</b>瀏覽器常會擋自動多檔下載。改用儲存視窗的「儲存到手機／選擇儲存位置／選擇資料夾（選子資料夾，不要直接選桌面本身）」，或逐張點檔名下載；已下載的檔案在 Chrome「⋮」→「下載內容」裡查得到。</li>
       </ul>
@@ -484,7 +507,7 @@ function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function pad2(n){return String(n).padStart(2,"0");}
 function todayIso(){var d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
-var APP_VERSION="v10";
+var APP_VERSION="v11";
 function formatCapturedText(epoch){
   if(!epoch)return "";
   var d=new Date(epoch);
@@ -814,10 +837,13 @@ async function loadBitmap(file,maxEdge){
   return bitmap;
 }
 function canvasToJpegBlob(canvas,quality){
-  return new Promise(function(resolve,reject){
+  /* Timeout matters: when the page is backgrounded mid-encode, toBlob
+     can hang indefinitely and leave the shutter / burn stuck "busy"
+     after returning. Fail instead so the caller can retry. */
+  return withTimeout(new Promise(function(resolve,reject){
     canvas.toBlob(function(b){b?resolve(b):reject(new Error("照片轉檔失敗。"));},
       "image/jpeg",quality||0.87);
-  });
+  }),30000,"照片轉檔逾時，請再試一次。");
 }
 async function makeThumbnailBlob(file){
   var bitmap=await loadBitmap(file,384);
@@ -1043,7 +1069,7 @@ function openDb(){
     if(!("indexedDB" in window)){
       noteStorageFallback("此開啟方式不支援本機資料庫");resolve(null);return;}
     var req;
-    try{req=indexedDB.open(DB_NAME,1);}
+    try{req=indexedDB.open(DB_NAME,2);}
     catch(e){noteStorageFallback("本機資料庫被瀏覽器拒絕（"+(e.name||e.message)+"）");
       resolve(null);return;}
     /* Some file/content openings leave the open request hanging forever;
@@ -1058,6 +1084,13 @@ function openDb(){
         db.createObjectStore("photos",{keyPath:"id",autoIncrement:true});
       if(!db.objectStoreNames.contains("kv"))
         db.createObjectStore("kv",{keyPath:"key"});
+      /* v11: pending (unburned) photos. Meta and blobs live in separate
+         stores so editing date/address for a whole batch rewrites only
+         small meta rows, never the photo blobs again. */
+      if(!db.objectStoreNames.contains("pendingMeta"))
+        db.createObjectStore("pendingMeta",{keyPath:"key"});
+      if(!db.objectStoreNames.contains("pendingBlobs"))
+        db.createObjectStore("pendingBlobs",{keyPath:"key"});
     };
     req.onsuccess=function(){settle(req.result);};
     req.onerror=function(){noteStorageFallback("本機資料庫開啟失敗");settle(null);};
@@ -1136,6 +1169,149 @@ async function dbSaveSettings(value){
   memSettings=value;
   try{await idbTx("kv","readwrite",function(s){return s.put({key:"settings",value:value});});}
   catch(e){/* settings are a convenience; never surface as a failure */}
+}
+/* ================= pending photos (queue + burst) persistence =================
+   Root cause of the v10 photo loss: the make-tab queue and the burst
+   shots lived only in memory arrays. Switching apps lets Android
+   Chrome freeze or discard the page (and kill the camera stream);
+   on return the page reloads and every unburned photo is gone.
+   Fix: write each photo to IndexedDB the moment it enters the queue
+   or the shutter fires, and restore on launch. kind:"queue" is the
+   make-tab list, kind:"burst" is unfinished continuous shooting. */
+var memPendingMeta=new Map(),memPendingBlobs=new Map();
+function idbTxStores(stores,mode,fn){
+  return openDb().then(function(db){
+    if(!db)return null;
+    return new Promise(function(resolve,reject){
+      var tx,reqs;
+      try{
+        tx=db.transaction(stores,mode);
+        reqs=fn(tx);
+      }catch(e){reject(e);return;}
+      tx.oncomplete=function(){
+        if(Array.isArray(reqs))
+          resolve(reqs.map(function(r){return r?r.result:undefined;}));
+        else resolve(reqs?reqs.result:undefined);
+      };
+      tx.onerror=function(){reject(tx.error||new Error("儲存失敗"));};
+      tx.onabort=function(){reject(tx.error||new Error("儲存被中斷"));};
+    });
+  });
+}
+function pendingMetaOf(item,kind){
+  return{
+    key:item.key,kind:kind,fingerprint:item.fingerprint||"",
+    fileName:item.file?item.file.name:"photo.jpg",
+    fileType:item.file?item.file.type:"image/jpeg",
+    fileLastModified:item.file?item.file.lastModified:null,
+    date:item.date||null,address:item.address!=null?item.address:null,
+    lat:item.lat!=null?item.lat:null,lng:item.lng!=null?item.lng:null,
+    capturedAt:item.capturedAt||null,
+    capturedAtText:item.capturedAtText||"",
+    fileModifiedAt:item.fileModifiedAt||null,
+    width:item.width||0,height:item.height||0,
+    orientation:item.orientation||"portrait",
+    ownFields:item.ownFields?Object.assign({},item.ownFields):null,
+    error:item.error||"",meta:item.meta||null,
+    createdAt:item.createdAt||Date.now()
+  };
+}
+/* Returns true when really persisted, false when only in memory
+   (content:// / quota), so callers can warn the user. */
+async function dbPutPending(item,kind,includeBlobs){
+  var meta=pendingMetaOf(item,kind);
+  try{
+    var r=await idbTxStores(
+      includeBlobs?["pendingMeta","pendingBlobs"]:["pendingMeta"],
+      "readwrite",function(tx){
+        tx.objectStore("pendingMeta").put(meta);
+        if(includeBlobs)tx.objectStore("pendingBlobs").put({
+          key:item.key,fileBlob:item.file,thumbBlob:item.thumbBlob||null});
+        return null;
+      });
+    if(r!==null){
+      memPendingMeta.delete(item.key);
+      if(includeBlobs)memPendingBlobs.delete(item.key);
+      return true;
+    }
+  }catch(e){
+    noteStorageFallback(e.name==="QuotaExceededError"
+      ?"本機儲存空間已滿":"保存待處理照片失敗（"+(e.name||e.message)+"）");
+  }
+  memPendingMeta.set(item.key,meta);
+  if(includeBlobs)memPendingBlobs.set(item.key,
+    {key:item.key,fileBlob:item.file,thumbBlob:item.thumbBlob||null});
+  return false;
+}
+async function dbDeletePending(keys){
+  if(!keys||keys.length===0)return;
+  keys.forEach(function(k){memPendingMeta.delete(k);memPendingBlobs.delete(k);});
+  try{
+    await idbTxStores(["pendingMeta","pendingBlobs"],"readwrite",function(tx){
+      keys.forEach(function(k){
+        tx.objectStore("pendingMeta").delete(k);
+        tx.objectStore("pendingBlobs").delete(k);
+      });
+      return null;
+    });
+  }catch(e){/* memory copy already removed */}
+}
+async function dbAllPending(){
+  var metas=null,blobs=null;
+  try{
+    var both=await idbTxStores(["pendingMeta","pendingBlobs"],"readonly",
+      function(tx){
+        return[tx.objectStore("pendingMeta").getAll(),
+               tx.objectStore("pendingBlobs").getAll()];
+      });
+    if(both){metas=both[0];blobs=both[1];}
+  }catch(e){
+    noteStorageFallback("讀取待處理照片失敗（"+(e.name||e.message)+"）");
+  }
+  var metaByKey=new Map(),blobByKey=new Map();
+  (metas||[]).forEach(function(m){metaByKey.set(m.key,m);});
+  (blobs||[]).forEach(function(b){blobByKey.set(b.key,b);});
+  /* Memory copies are newer than whatever reached IndexedDB. */
+  memPendingMeta.forEach(function(m,k){metaByKey.set(k,m);});
+  memPendingBlobs.forEach(function(b,k){blobByKey.set(k,b);});
+  var items=[];
+  metaByKey.forEach(function(m){
+    var rec=blobByKey.get(m.key);
+    if(!rec||!rec.fileBlob)return; /* orphan meta: nothing to restore */
+    var file;
+    try{
+      file=new File([rec.fileBlob],m.fileName||"photo.jpg",
+        {type:m.fileType||rec.fileBlob.type||"image/jpeg",
+         lastModified:m.fileLastModified||m.capturedAt||m.createdAt||Date.now()});
+    }catch(e){file=rec.fileBlob;}
+    items.push({
+      key:m.key,kind:m.kind,file:file,fingerprint:m.fingerprint||"",
+      thumbBlob:rec.thumbBlob||null,
+      thumbUrl:rec.thumbBlob?URL.createObjectURL(rec.thumbBlob):"",
+      date:m.date,address:m.address,lat:m.lat,lng:m.lng,
+      capturedAt:m.capturedAt,capturedAtText:m.capturedAtText||"",
+      fileModifiedAt:m.fileModifiedAt,width:m.width,height:m.height,
+      orientation:m.orientation,ownFields:m.ownFields||null,
+      error:m.error||"",meta:m.meta||null,createdAt:m.createdAt||0
+    });
+  });
+  items.sort(comparePhotoTime);
+  return items;
+}
+/* Debounced meta-only writes for typing-driven batch edits. */
+var pendingMetaTimers=new Map();
+function persistPendingMetaSoon(item,kind){
+  clearTimeout(pendingMetaTimers.get(item.key));
+  pendingMetaTimers.set(item.key,setTimeout(function(){
+    pendingMetaTimers.delete(item.key);
+    dbPutPending(item,kind||item.kind||"queue",false).catch(function(){});
+  },300));
+}
+function persistPendingMetaNow(item,kind){
+  clearTimeout(pendingMetaTimers.get(item.key));
+  pendingMetaTimers.delete(item.key);
+  return dbPutPending(item,kind||item.kind||"queue",false)
+    .catch(function(){return false;});
 }
 </script>
 <script>
@@ -1619,13 +1795,13 @@ function bindForm(){
      except photos the user pinned with "只改這張". */
   $("f-date").addEventListener("change",function(e){
     fields.date=e.target.value;
-    queue.forEach(function(q){if(!q.ownFields)q.date=fields.date;});
+    queue.forEach(function(q){if(!q.ownFields){q.date=fields.date;persistPendingMetaSoon(q);}});
     onFieldsChanged();
     if(queue.length>1)notice("日期已套用到同批次 "+queue.length+" 張（只改這張的不受影響）。");
   });
   $("f-address").addEventListener("input",function(e){
     fields.address=e.target.value;
-    queue.forEach(function(q){if(!q.ownFields)q.address=fields.address;});
+    queue.forEach(function(q){if(!q.ownFields){q.address=fields.address;persistPendingMetaSoon(q);}});
     onFieldsChanged();
   });
   $("f-scale").addEventListener("input",function(e){
@@ -1756,7 +1932,7 @@ async function addFiles(fileList,metaList){
   });
   if(fresh.length===0){notice("這 "+dup+" 張都已經在清單裡，沒有重複加入。");return;}
   var token=progressStart("讀取照片中",fresh.length);
-  var added=[],failed=0;
+  var added=[],failed=0,notPersisted=0;
   for(var i=0;i<fresh.length;i++){
     if(opCancelled||token!==opToken)break;
     var entry=fresh[i];
@@ -1778,8 +1954,9 @@ async function addFiles(fileList,metaList){
         }catch(e){dims={width:0,height:0};}
       }
       var capturedAt=meta.capturedAt||exif.capturedAt||null;
-      added.push({
-        key:uid(),file:entry.file,fingerprint:entry.fingerprint,
+      var newItem={
+        key:uid(),kind:"queue",file:entry.file,fingerprint:entry.fingerprint,
+        thumbBlob:thumbBlob,
         thumbUrl:URL.createObjectURL(thumbBlob),
         date:meta.date||exif.date||fields.date||todayIso(),
         address:null,
@@ -1790,8 +1967,12 @@ async function addFiles(fileList,metaList){
         fileModifiedAt:entry.file.lastModified||null,
         width:dims.width,height:dims.height,
         orientation:meta.orientation||orientationOfSize(dims.width,dims.height),
-        ownFields:null,error:""
-      });
+        ownFields:null,error:"",createdAt:Date.now()+i
+      };
+      /* Persist immediately, not at burn time: switching apps can get
+         the page discarded, and an in-memory queue would be lost. */
+      if(!await dbPutPending(newItem,"queue",true))notPersisted++;
+      added.push(newItem);
     }catch(e){failed++;}
     progressUpdate("讀取照片中",i+1,fresh.length);
     await sleep(0);
@@ -1812,6 +1993,8 @@ async function addFiles(fileList,metaList){
   if(dup)msgs.push("略過重複 "+dup+" 張");
   if(failed)msgs.push(failed+" 張讀取失敗");
   if(opCancelled)msgs.push("（已取消，之後的沒加入）");
+  if(notPersisted)msgs.push("注意："+notPersisted+" 張無法長期保存（"+
+    (storageWarning||"此開啟方式不給儲存空間")+"），切換 app 前請先燒錄或下載");
   notice(msgs.join("，")+"。");
   resolveQueueAddresses(added);
 }
@@ -1840,6 +2023,7 @@ function resolveQueueAddresses(items){
         if(q.ownFields)return;
         if(q.address!=null&&q.address!==""&&q.address.indexOf("GPS ")!==0)return;
         q.address=address||("GPS "+formatCoordinates(q.lat,q.lng));
+        persistPendingMetaSoon(q);
       });
       var sel=selectedItem();
       if(sel&&group.indexOf(sel)>=0){
@@ -1879,16 +2063,19 @@ function renderQueue(){
     });
   });
 }
-$("clearQueueBtn").addEventListener("click",function(){
+$("clearQueueBtn").addEventListener("click",async function(){
+  var keys=queue.map(function(q){return q.key;});
   queue.forEach(function(q){URL.revokeObjectURL(q.thumbUrl);});
   queue=[];selectedKey="";renderQueue();drawPreview();
+  await dbDeletePending(keys);
 });
-$("removeSelBtn").addEventListener("click",function(){
+$("removeSelBtn").addEventListener("click",async function(){
   var item=selectedItem();if(!item)return;
   URL.revokeObjectURL(item.thumbUrl);
   queue=queue.filter(function(q){return q.key!==item.key;});
   selectedKey=queue.length?queue[0].key:"";
   renderQueue();drawPreview();
+  await dbDeletePending([item.key]);
 });
 $("demoBtn").addEventListener("click",async function(){
   var canvas=makeCanvas(1600,1200);
@@ -1910,6 +2097,7 @@ $("locateBtn").addEventListener("click",function(){
       if(q.ownFields)return;
       q.address=finalAddress;
       if(q.lat==null){q.lat=lat;q.lng=lng;}
+      persistPendingMetaSoon(q);
     });
     $("addressHint").textContent=address?"已用目前定位填入地址。":
       "目前定位查不到地址，已先填座標，可改成地址。";
@@ -2010,6 +2198,13 @@ async function burnQueue(downloadAfter){
       await sleep(0);
     }
     progressDone();
+    /* Burned photos now live in the album; drop their pending copies
+       so they are not restored into the queue on next launch. Failed
+       ones stay pending (with their error) for a retry. */
+    await dbDeletePending(Array.from(doneKeys));
+    items.forEach(function(q){
+      if(!doneKeys.has(q.key))persistPendingMetaNow(q);
+    });
     queue.forEach(function(q){if(doneKeys.has(q.key))URL.revokeObjectURL(q.thumbUrl);});
     queue=queue.filter(function(q){return !doneKeys.has(q.key);});
     selectedKey=queue.length?queue[0].key:"";
@@ -2616,6 +2811,7 @@ $("editSave").addEventListener("click",async function(){
   if(!editTarget)return;
   if(editTarget.kind==="queue"){
     editTarget.item.ownFields=Object.assign({},editFields);
+    persistPendingMetaNow(editTarget.item);
     closeEditor();renderQueue();drawPreview();
     notice("這張已個別設定，整批改日期／地址不會蓋掉它。");
   }else{
@@ -2632,6 +2828,7 @@ $("editSave").addEventListener("click",async function(){
 $("editReset").addEventListener("click",function(){
   if(editTarget&&editTarget.kind==="queue"){
     editTarget.item.ownFields=null;
+    persistPendingMetaNow(editTarget.item);
     closeEditor();renderQueue();drawPreview();
     notice("這張已恢復跟隨整批設定。");
   }
@@ -2847,6 +3044,7 @@ $("sheetExcelBtn").addEventListener("click",async function(){
    requested once and attached to shots, originals join the queue and
    boards are burned later in batch on the make tab. */
 var burstStream=null,burstShots=[],burstCoords=null,burstBusy=false;
+var burstOpen=false,burstRestarting=false,burstSuspended=false;
 var burstZoom=1,burstCropFactor=1,burstBaseDeviceId=null;
 var burstCurrentDeviceId=null,burstSwitching=false;
 var burstWideSupported=null; /* null=unknown, false=hide 0.6x */
@@ -2917,17 +3115,37 @@ async function burstStartStream(deviceId){
   var videoConstraints={width:{ideal:1920},height:{ideal:1080}};
   if(deviceId)videoConstraints.deviceId={exact:deviceId};
   else videoConstraints.facingMode={ideal:"environment"};
-  var stream=await navigator.mediaDevices.getUserMedia({
-    video:videoConstraints,audio:false});
+  var stream=await withTimeout(navigator.mediaDevices.getUserMedia({
+    video:videoConstraints,audio:false}),20000,"相機開啟逾時");
+  if(!burstOpen){
+    /* Modal was closed while the camera was starting; do not hold it. */
+    stream.getTracks().forEach(function(t){t.stop();});
+    return;
+  }
   stopBurstStream();
   burstStream=stream;
   var track=burstTrack();
   var settings=track&&track.getSettings?track.getSettings():{};
   burstCurrentDeviceId=settings.deviceId||deviceId||null;
   if(!burstBaseDeviceId)burstBaseDeviceId=burstCurrentDeviceId;
+  /* If the OS kills the camera while we are visible (another app took
+     it, track ended), restart instead of leaving a frozen frame with
+     a dead shutter. Intentional stops null burstStream first, and
+     backgrounding sets burstSuspended, so neither retriggers this. */
+  if(track)track.onended=function(){
+    if(burstOpen&&!burstSuspended&&!burstSwitching&&
+       document.visibilityState==="visible"&&burstTrack()===track)
+      restartBurstCamera();
+  };
   var video=$("burstVideo");
   video.srcObject=burstStream;
-  await video.play();
+  try{
+    await withTimeout(video.play(),8000,"相機畫面啟動逾時");
+  }catch(e){
+    /* play() can reject when interrupted; a live track with frames is
+       still usable, a dead one is a real failure. */
+    if(!track||track.readyState!=="live")throw e;
+  }
 }
 async function burstSetZoom(target){
   if(burstSwitching||!burstStream)return;
@@ -3012,18 +3230,63 @@ function stopBurstStream(){
   if(video)video.srcObject=null;
 }
 function closeBurst(){
+  burstOpen=false;burstSuspended=false;
   stopBurstStream();
   $("burstModal").classList.remove("show");
   document.body.style.overflow="";
 }
+/* Returning from another app: the old stream is usually dead or
+   frozen (that was the "畫面卡住" report — modal open, video frozen,
+   shutter dead). Restart the camera; shots are already persisted. */
+async function restartBurstCamera(){
+  if(burstRestarting||!burstOpen)return;
+  burstRestarting=true;
+  burstStatus("切回來了，重新開啟相機中…已拍 "+burstShots.length+" 張都還在。");
+  try{
+    try{
+      await burstStartStream(burstCurrentDeviceId||burstBaseDeviceId);
+    }catch(e){
+      burstBaseDeviceId=null;burstCurrentDeviceId=null;
+      await burstStartStream(null);
+    }
+    if(!burstOpen)return;
+    if(burstZoom===2){
+      var applied=await burstApplyTrackZoom(2);
+      burstCropFactor=applied<2?2/Math.max(1,applied):1;
+      $("burstVideo").style.transform=
+        burstCropFactor>1?"scale("+burstCropFactor+")":"";
+    }else if(burstZoom===1){
+      burstCropFactor=1;$("burstVideo").style.transform="";
+      await burstApplyTrackZoom(1);
+    }
+    burstStatus("相機已恢復。已拍 "+burstShots.length+" 張，繼續按快門，或按「完成加入」。");
+  }catch(e){
+    stopBurstStream();
+    burstStatus("相機重新開啟失敗，但已拍 "+burstShots.length+
+      " 張都還在。可按「完成加入」先加入清單，或關閉後重新開啟連續拍。");
+  }finally{
+    burstRestarting=false;burstRefresh();burstRefreshZoomButtons();
+  }
+}
 async function openBurst(){
+  if(burstOpen)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     notice("這台裝置不支援內建連續拍，請用原本的「拍照」鍵。");
     return;
   }
-  burstShots=[];burstCoords=null;burstBusy=false;
+  burstBusy=false;burstOpen=true;burstSuspended=false;
   burstZoom=1;burstCropFactor=1;burstBaseDeviceId=null;
   burstCurrentDeviceId=null;burstSwitching=false;
+  /* Restore unfinished burst shots from storage (page was discarded
+     while backgrounded, or a previous session never finished). */
+  if(burstShots.length===0){
+    try{
+      var pending=await dbAllPending();
+      burstShots=pending.filter(function(x){return x.kind==="burst";});
+      var withGps=burstShots.find(function(x){return x.lat!=null;});
+      burstCoords=withGps?{lat:withGps.lat,lng:withGps.lng}:null;
+    }catch(e){burstShots=[];burstCoords=null;}
+  }
   $("burstVideo").style.transform="";
   burstRefresh();burstRefreshZoomButtons();
   $("burstModal").classList.add("show");
@@ -3033,7 +3296,11 @@ async function openBurst(){
     navigator.geolocation.getCurrentPosition(function(pos){
       burstCoords={lat:pos.coords.latitude,lng:pos.coords.longitude};
       burstShots.forEach(function(shot){
-        if(shot.meta.lat==null){shot.meta.lat=burstCoords.lat;shot.meta.lng=burstCoords.lng;}
+        if(shot.lat==null){
+          shot.lat=burstCoords.lat;shot.lng=burstCoords.lng;
+          if(shot.meta){shot.meta.lat=burstCoords.lat;shot.meta.lng=burstCoords.lng;}
+          persistPendingMetaSoon(shot,"burst");
+        }
       });
       burstStatus("定位已取得。連按快門拍，拍完按「完成加入」。已拍 "+burstShots.length+" 張。");
     },function(){/* GPS is best-effort; address can be filled later. */},
@@ -3041,7 +3308,9 @@ async function openBurst(){
   }
   try{
     await burstStartStream(null);
-    burstStatus("相機已開啟。連按快門拍，拍完按「完成加入」。");
+    burstStatus(burstShots.length
+      ?"相機已開啟，已還原先前連續拍 "+burstShots.length+" 張。繼續按快門，或按「完成加入」。"
+      :"相機已開啟。連按快門拍，拍完按「完成加入」。");
     burstProbeWide();
   }catch(e){
     burstStatus("相機開啟失敗或未授權，請允許相機權限，或關閉後用原本的「拍照」鍵。");
@@ -3061,8 +3330,14 @@ function burstRotation(cropW,cropH,intendedLandscape,angle){
 }
 async function burstShutter(){
   var video=$("burstVideo");
-  if(burstBusy||burstSwitching||!burstStream||!video.videoWidth){
-    if(!burstStream)burstStatus("相機還沒開啟，請稍等或確認權限。");
+  var liveTrack=burstTrack();
+  if(burstBusy||burstSwitching||burstRestarting||!burstStream||
+     !liveTrack||liveTrack.readyState!=="live"||!video.videoWidth){
+    if(!burstRestarting&&(!burstStream||!liveTrack||
+       liveTrack.readyState!=="live")){
+      burstStatus("相機已中斷，重新開啟中…已拍 "+burstShots.length+" 張都還在。");
+      restartBurstCamera();
+    }
     return;
   }
   burstBusy=true;
@@ -3099,8 +3374,20 @@ async function burstShutter(){
     canvas.width=0;canvas.height=0;
     var name="連續拍_"+formatCapturedText(capturedAt).replace(/[-: ]/g,"")+
       "_"+String(burstShots.length+1).padStart(3,"0")+".jpg";
-    burstShots.push({
+    var shot={
+      key:uid(),kind:"burst",
       file:new File([blob],name,{type:"image/jpeg",lastModified:capturedAt}),
+      fingerprint:name+"|"+blob.size+"|"+capturedAt,
+      thumbBlob:null,thumbUrl:"",
+      date:todayIso(),address:null,
+      lat:burstCoords?burstCoords.lat:null,
+      lng:burstCoords?burstCoords.lng:null,
+      capturedAt:capturedAt,
+      capturedAtText:formatCapturedText(capturedAt),
+      fileModifiedAt:capturedAt,
+      width:shotW,height:shotH,
+      orientation:orientationOfSize(shotW,shotH),
+      ownFields:null,error:"",createdAt:capturedAt,
       meta:{width:shotW,height:shotH,
         orientation:orientationOfSize(shotW,shotH),
         capturedAt:capturedAt,
@@ -3108,29 +3395,122 @@ async function burstShutter(){
         date:todayIso(),
         lat:burstCoords?burstCoords.lat:null,
         lng:burstCoords?burstCoords.lng:null}
-    });
+    };
+    /* Write to IndexedDB NOW, per shutter — not on 完成加入. The v10
+       loss was exactly this: shots sat in a memory array, the user
+       switched apps, the page was discarded, first shots vanished. */
+    var persisted=await dbPutPending(shot,"burst",true);
+    burstShots.push(shot);
     burstRefresh();
     burstStatus("已拍 "+burstShots.length+" 張（"+
-      formatCapturedText(capturedAt)+"）。繼續按快門，或按「完成加入」。");
+      formatCapturedText(capturedAt)+"）。繼續按快門，或按「完成加入」。"
+      +(persisted?"":"注意：此開啟方式無法長期保存，切換 app 前請先按「完成加入」。"));
   }catch(e){
     burstStatus("這一張拍攝失敗，請再按一次快門。");
   }finally{burstBusy=false;}
 }
 $("burstOpenBtn").addEventListener("click",openBurst);
 $("burstShutter").addEventListener("click",burstShutter);
-$("burstClose").addEventListener("click",function(){
+async function discardBurstShots(){
+  var keys=burstShots.map(function(x){return x.key;});
+  burstShots=[];burstCoords=null;
+  await dbDeletePending(keys);
+}
+$("burstClose").addEventListener("click",async function(){
   if(burstShots.length&&!confirm("已拍 "+burstShots.length+" 張還沒加入，關閉會捨棄。確定關閉？"))return;
-  burstShots=[];closeBurst();
+  await discardBurstShots();closeBurst();
 });
-$("burstCancel").addEventListener("click",function(){
-  burstShots=[];closeBurst();notice("連續拍已取消，沒有加入照片。");
+$("burstCancel").addEventListener("click",async function(){
+  await discardBurstShots();closeBurst();
+  notice("連續拍已取消，沒有加入照片。");
 });
+/* Convert burst records to queue records in place (same key, same
+   stored blob): if the page is discarded mid-conversion, converted
+   shots are already in the queue and the rest are still burst
+   records that restore on next launch — nothing falls between. */
 $("burstDone").addEventListener("click",async function(){
-  if(burstShots.length===0)return;
-  var shots=burstShots.slice();
-  burstShots=[];closeBurst();
-  await addFiles(shots.map(function(x){return x.file;}),
-    shots.map(function(x){return x.meta;}));
+  if(burstShots.length===0||burstBusy)return;
+  burstBusy=true;
+  var wasEmpty=queue.length===0,converted=[],dup=0;
+  var known=new Set(queue.map(function(q){return q.fingerprint;}));
+  try{
+    while(burstShots.length){
+      var shot=burstShots[0];
+      burstStatus("加入清單中…剩 "+burstShots.length+" 張。");
+      if(known.has(shot.fingerprint)){
+        dup++;
+        burstShots.shift();
+        await dbDeletePending([shot.key]);
+        continue;
+      }
+      try{
+        shot.thumbBlob=await withTimeout(makeThumbnailBlob(shot.file),
+          30000,"照片讀取逾時");
+        shot.thumbUrl=URL.createObjectURL(shot.thumbBlob);
+      }catch(e){
+        shot.thumbBlob=null;
+        shot.thumbUrl=URL.createObjectURL(shot.file);
+      }
+      shot.kind="queue";
+      await dbPutPending(shot,"queue",true);
+      known.add(shot.fingerprint);
+      queue.push(shot);
+      converted.push(shot);
+      burstShots.shift();
+      burstRefresh();
+      await sleep(0);
+    }
+  }finally{burstBusy=false;}
+  queue.sort(comparePhotoTime);
+  if(converted.length&&
+     !queue.find(function(q){return q.key===selectedKey;}))
+    selectedKey=converted[0].key;
+  if(wasEmpty&&converted.length&&converted[0].date){
+    fields.date=converted[0].date;$("f-date").value=fields.date;
+  }
+  closeBurst();
+  renderQueue();drawPreview();
+  notice("連續拍已加入 "+converted.length+" 張到待處理清單"+
+    (dup?"，略過重複 "+dup+" 張":"")+"。");
+  resolveQueueAddresses(converted);
+});
+/* ================= background / foreground =================
+   Switching apps is normal on site (LINE, phone, native camera).
+   On hide: release the camera (a held stream is what the OS kills
+   messily, leaving a frozen frame) and flush pending meta writes.
+   Photos themselves are already in IndexedDB per shutter / per add.
+   On show: restart the camera if the burst modal is still open, and
+   redraw the preview in case the canvas was dropped while hidden. */
+function flushPendingMeta(){
+  queue.forEach(function(q){persistPendingMetaNow(q);});
+  burstShots.forEach(function(x){persistPendingMetaNow(x,"burst");});
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden"){
+    flushPendingMeta();
+    if(burstOpen&&burstStream){
+      burstSuspended=true;
+      stopBurstStream();
+      burstStatus("已暫停相機，已拍 "+burstShots.length+
+        " 張已保存。切回來會自動重新開啟相機。");
+    }
+  }else if(document.visibilityState==="visible"){
+    if(burstOpen&&burstSuspended){
+      burstSuspended=false;
+      restartBurstCamera();
+    }else if(burstOpen&&!burstStream&&!burstRestarting){
+      restartBurstCamera();
+    }
+    if(queue.length)drawPreview();
+  }
+});
+window.addEventListener("pagehide",flushPendingMeta);
+window.addEventListener("pageshow",function(e){
+  /* Restored from back/forward cache: same dead-stream risk. */
+  if(e.persisted&&burstOpen&&!burstStream&&!burstRestarting){
+    burstSuspended=false;
+    restartBurstCamera();
+  }
 });
 
 /* ================= install / offline ================= */
@@ -3529,6 +3909,56 @@ if("serviceWorker" in navigator){
   }
   fields.date=todayIso();
   syncFormFromState();
+  /* Restore unburned photos from IndexedDB: queue items come back as
+     they were; unfinished burst shots (page discarded mid-patrol)
+     are converted into the queue so they are visible, not hidden
+     behind the camera button. */
+  var restoreNotice="";
+  try{
+    var pending=await dbAllPending();
+    var queueRows=pending.filter(function(x){return x.kind==="queue";});
+    var burstRows=pending.filter(function(x){return x.kind==="burst";});
+    queue=queueRows;
+    var convertedBurst=0;
+    if(burstRows.length){
+      var token=progressStart("還原連續拍照片中",burstRows.length);
+      for(var bi=0;bi<burstRows.length;bi++){
+        if(opCancelled||token!==opToken)break;
+        var shot=burstRows[bi];
+        try{
+          shot.thumbBlob=await withTimeout(makeThumbnailBlob(shot.file),
+            30000,"照片讀取逾時");
+          shot.thumbUrl=URL.createObjectURL(shot.thumbBlob);
+        }catch(e){
+          shot.thumbBlob=null;
+          shot.thumbUrl=URL.createObjectURL(shot.file);
+        }
+        shot.kind="queue";
+        await dbPutPending(shot,"queue",true);
+        queue.push(shot);
+        convertedBurst++;
+        progressUpdate("還原連續拍照片中",bi+1,burstRows.length);
+        await sleep(0);
+      }
+      progressDone();
+    }
+    queue.sort(comparePhotoTime);
+    if(queue.length){
+      selectedKey=queue[0].key;
+      if(queue[0].date){fields.date=queue[0].date;$("f-date").value=fields.date;}
+      if(queue[0].address){
+        autoAddress=queue[0].address;fields.address=queue[0].address;
+        $("f-address").value=fields.address;
+      }
+      restoreNotice="已還原待處理照片 "+queue.length+" 張"+
+        (convertedBurst?"（含連續拍 "+convertedBurst+" 張）":"")+
+        "，切換 app 不會遺失。"+
+        (burstRows.length>convertedBurst
+          ?"還有 "+(burstRows.length-convertedBurst)+
+           " 張連續拍未還原，開啟連續拍可取回。":"");
+      resolveQueueAddresses(queue.slice());
+    }
+  }catch(e){/* restore is best-effort; album/settings already loaded */}
   renderQueue();
   drawPreview();
   await reloadPhotos();
@@ -3544,9 +3974,10 @@ if("serviceWorker" in navigator){
     navigator.storage.persist().catch(function(){});
   }
   if(isFileMode())
-    notice(storageMode==="memory"
+    notice((restoreNotice?restoreNotice+" ":"")+(storageMode==="memory"
       ?"離線單檔版已開啟，不用網路。注意：這個開啟方式無法長期存相簿，燒好的照片請馬上按下載存到手機。"
-      :"離線單檔版已開啟：拍照、燒錄、下載、黏貼表 Excel 都不用網路。");
+      :"離線單檔版已開啟：拍照、燒錄、下載、黏貼表 Excel 都不用網路。"));
+  else if(restoreNotice)notice(restoreNotice);
 })();
 </script>
 </body>

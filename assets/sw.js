@@ -5,7 +5,7 @@
    synced copy of the app page — which this worker caches on first online
    open and serves with no network. Photo work never touches the network
    except optional address lookup (cross-origin, never cached). */
-var CACHE = "board-shell-v10";
+var CACHE = "board-shell-v11";
 
 function shellUrls() {
   var base = self.registration.scope; /* ends with "assets/" */
